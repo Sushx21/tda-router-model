@@ -41,7 +41,7 @@ echo [4/4] Verifying installation ...
 .\.venv\Scripts\python.exe desktop_app.py --check || goto fail
 
 echo.
-echo [SUCCESS] Setup complete! Double-click "Aura" (Tata Steel Blue icon) to launch.
+echo [SUCCESS] Setup complete! Double-click "Aura" (blue Aura icon) to launch.
 pause
 exit /b 0
 

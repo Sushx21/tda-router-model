@@ -107,7 +107,7 @@ def _style_native_window(title: str, icon_path: Path) -> None:
         pass
 
     # Enforce solid opaque Win11 window frame (no Mica/Acrylic transparency), dark title bar,
-    # deep Tata navy caption (#0B1422 -> BGR 0x0022140B), and Tata Steel Blue border (#005DAA -> BGR 0x00AA5D00)
+    # deep royal-slate caption (#0E1525 -> BGR 0x0025150E), and Tata Blue Pantone 2727 C border (#307FE2 -> BGR 0x00E27F30)
     dark = ctypes.c_int(1)
     for attr in (20, 19):
         try:
@@ -120,9 +120,9 @@ def _style_native_window(title: str, icon_path: Path) -> None:
     except Exception:
         pass
     try:
-        caption_bgr = ctypes.c_uint32(0x0022140B)  # #0B1422
+        caption_bgr = ctypes.c_uint32(0x0025150E)  # #0E1525
         dwmapi.DwmSetWindowAttribute(hwnd, 35, ctypes.byref(caption_bgr), ctypes.sizeof(caption_bgr))
-        border_bgr = ctypes.c_uint32(0x00AA5D00)  # #005DAA (Tata Steel Blue)
+        border_bgr = ctypes.c_uint32(0x00E27F30)  # #307FE2 (Tata Blue / Pantone 2727 C)
         dwmapi.DwmSetWindowAttribute(hwnd, 34, ctypes.byref(border_bgr), ctypes.sizeof(border_bgr))
     except Exception:
         pass
@@ -296,7 +296,7 @@ def main() -> int:
             height=win_h,
             min_size=(400, 500),
             transparent=False,
-            background_color="#0B1422",
+            background_color="#0E1525",
             text_select=True,
         )
 

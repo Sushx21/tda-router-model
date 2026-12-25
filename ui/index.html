@@ -6,20 +6,20 @@
 <title>Aura</title>
 <style>
   :root {
-    --bg: #0B1422;
-    --surface: #122035;
-    --surface-2: #1A2F4E;
-    --surface-recess: #08101C;
-    --border: #254066;
-    --border-hi: #345B8E;
-    --text: #F4F8FC;
-    --text-dim: #9DB6D4;
-    --text-muted: #6E8CAE;
-    --brand: #005DAA;
-    --brand-hover: #0070CC;
-    --brand-light: #2B90E8;
-    --brand-sky: #7EC4FF;
-    --brand-fill: #0D294B;
+    --bg: #0E1525;
+    --surface: #162138;
+    --surface-2: #1E2E4E;
+    --surface-recess: #0A101D;
+    --border: #2A406B;
+    --border-hi: #3B5B96;
+    --text: #F5F8FD;
+    --text-dim: #A2B7D6;
+    --text-muted: #728CB3;
+    --brand: #307FE2;
+    --brand-hover: #3F8EF0;
+    --brand-light: #5CA0F2;
+    --brand-sky: #A3CEFF;
+    --brand-fill: #152D54;
     --amber: #F59E0B;
     --green: #10B981;
     --red: #EF4444;
@@ -37,7 +37,7 @@
   /* Solid dark scrollbars */
   ::-webkit-scrollbar { width: 6px; height: 6px; }
   ::-webkit-scrollbar-track { background: var(--surface); }
-  ::-webkit-scrollbar-thumb { background: #2A4770; border-radius: 3px; }
+  ::-webkit-scrollbar-thumb { background: #2F497A; border-radius: 3px; }
   ::-webkit-scrollbar-thumb:hover { background: var(--brand-light); }
 
   .app {
@@ -84,8 +84,8 @@
   }
   .mic-btn:disabled { opacity: 0.5; cursor: wait; }
   @keyframes ring {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(43, 144, 232, 0.55); }
-    50% { box-shadow: 0 0 0 8px rgba(43, 144, 232, 0); }
+    0%, 100% { box-shadow: 0 0 0 0 rgba(48, 127, 226, 0.58); }
+    50% { box-shadow: 0 0 0 8px rgba(48, 127, 226, 0); }
   }
 
   .ask-input {
@@ -101,7 +101,7 @@
     font-family: inherit; font-size: 12px; font-weight: 600;
     cursor: pointer; transition: all 0.14s; white-space: nowrap;
   }
-  .kbd-btn:hover { border-color: var(--brand-light); background: #213B61; color: #FFFFFF; }
+  .kbd-btn:hover { border-color: var(--brand-light); background: #263E6B; color: #FFFFFF; }
   .kbd-btn.send { background: var(--brand); border-color: var(--brand-light); color: #FFFFFF; }
   .kbd-btn.send:hover { background: var(--brand-hover); border-color: var(--brand-sky); }
 
@@ -224,7 +224,7 @@
 
   /* Settings Modal — 100% solid opaque */
   .modal-bg {
-    position: fixed; inset: 0; background: #070D17;
+    position: fixed; inset: 0; background: #090E1B;
     display: none; place-items: center; z-index: 40; padding: 16px;
   }
   .modal-bg.open { display: grid; }
@@ -264,10 +264,10 @@
   <header class="header">
     <div class="brand">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-        <rect x="1.5" y="1.5" width="21" height="21" rx="5.5" fill="#005DAA" stroke="#4AA9F5" stroke-width="1.2"/>
-        <circle cx="12" cy="12" r="7.2" stroke="#8CD0FF" stroke-width="1.35"/>
+        <rect x="1.5" y="1.5" width="21" height="21" rx="5.5" fill="#307FE2" stroke="#A3CEFF" stroke-width="1.2"/>
+        <circle cx="12" cy="12" r="7.2" stroke="#A3CEFF" stroke-width="1.35"/>
         <path d="M8.2 16.4L12 7.2L15.8 16.4" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
-        <line x1="9.7" y1="13.5" x2="14.3" y2="13.5" stroke="#8CD0FF" stroke-width="1.6" stroke-linecap="round"/>
+        <line x1="9.7" y1="13.5" x2="14.3" y2="13.5" stroke="#A3CEFF" stroke-width="1.6" stroke-linecap="round"/>
       </svg>
       <span>Aura</span>
     </div>
@@ -294,7 +294,7 @@
 
   <!-- Live Mic Meter -->
   <div id="voiceStrip" class="voice-strip">
-    <span style="color:#8CD0FF;font-weight:700;">● Listening <span id="voiceSecs">0.0</span>s</span>
+    <span style="color:#A3CEFF;font-weight:700;">● Listening <span id="voiceSecs">0.0</span>s</span>
     <div class="meter"><div id="voiceFill" class="meter-fill"></div></div>
     <button class="kbd-btn" onclick="toggleVoice()">Done</button>
   </div>
