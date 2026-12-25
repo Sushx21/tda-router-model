@@ -111,10 +111,10 @@
   .meter { flex: 1; height: 5px; background: #262B36; border-radius: 3px; overflow: hidden; }
   .meter-fill { height: 100%; width: 8%; background: var(--coral); transition: width 0.08s linear; }
 
-  /* Mode Switch */
+  /* Mode Switch (curated to Dry-run | Drive) */
   .mode-wrap { display: flex; flex-direction: column; gap: 7px; }
   .mode-seg {
-    display: grid; grid-template-columns: repeat(3, 1fr);
+    display: grid; grid-template-columns: repeat(2, 1fr);
     background: #101216; border: 1px solid var(--border);
     border-radius: 10px; padding: 3px; gap: 3px;
   }
@@ -292,11 +292,10 @@
   <!-- Mode Switch -->
   <div class="mode-wrap">
     <div class="mode-seg" id="modeSeg">
-      <button class="mode-btn active" data-mode="demo" onclick="setMode('demo')">Demo</button>
-      <button class="mode-btn" data-mode="dry-run" onclick="setMode('dry-run')">Dry-run</button>
+      <button class="mode-btn active" data-mode="dry-run" onclick="setMode('dry-run')">Dry-run</button>
       <button class="mode-btn" data-mode="live" onclick="setMode('live')">Drive</button>
     </div>
-    <div id="modeDesc" class="mode-desc">Scripted offline demo. No API key needed, clicks nothing.</div>
+    <div id="modeDesc" class="mode-desc">Plans every click and key on your screen and posts nothing.</div>
   </div>
 
   <div class="divider"></div>
@@ -314,14 +313,13 @@
   <div class="now-section">
     <div class="section-lbl">
       <span>Now</span>
-      <span id="modelHint" style="font-weight:500;font-family:var(--mono);font-size:11px;">fake:demo</span>
+      <span id="modelHint" style="font-weight:500;font-family:var(--mono);font-size:11px;">vertex:gemini-2.5-flash</span>
     </div>
 
     <div class="now-card">
       <div id="emptyState" class="empty-state">
-        <p>Hold your request in mind — click the orange mic to talk, or type what you want Freefall to do.</p>
+        <p>Click the orange mic to talk, or type what you want Freefall to do. Dry-run plans safely without clicking.</p>
         <div class="quick-row">
-          <button class="quick-chip" onclick="quickAsk('hi', 'demo')">Try Demo</button>
           <button class="quick-chip" onclick="quickAsk('scroll down', null)">Scroll down</button>
           <button class="quick-chip" onclick="quickAsk('describe what is on my screen', null)">Describe screen</button>
         </div>
@@ -360,7 +358,7 @@
     <div class="field">
       <label>Planner model (pick or type any <code>vendor:model</code>)</label>
       <div style="display:flex;gap:6px;">
-        <input id="providerInput" list="providerList" type="text" value="anthropic:claude-haiku-5-5" oninput="syncSettings()" placeholder="vendor:model">
+        <input id="providerInput" list="providerList" type="text" value="vertex:gemini-2.5-flash" oninput="syncSettings()" placeholder="vendor:model">
         <button id="pingBtn" class="kbd-btn" onclick="pingModel()">Ping</button>
       </div>
       <datalist id="providerList">
@@ -375,6 +373,7 @@
         <option value="gemini:gemini-2.5-flash">
         <option value="deepseek:deepseek-flash">
         <option value="ollama:qwen2.5vl:7b">
+        <option value="fake:demo">
       </datalist>
     </div>
 
@@ -441,14 +440,13 @@
 const BOOT = window.__FREEFALL_UI__ || { connected: false, token: "", version: "0.3.1" };
 
 const MODE_DESC = {
-  demo: "Scripted offline demo. No API key needed, clicks nothing.",
   "dry-run": "Plans every click and key on your screen and posts nothing.",
   live: "Uses your real mouse and keyboard. Esc twice stops everything.",
 };
 
 let state = {
   connected: Boolean(BOOT.connected),
-  mode: "demo",
+  mode: "dry-run",
   keys: {},
   activeRunId: null,
   es: null,
@@ -469,7 +467,6 @@ function setStatus(label, dotCls = "") {
 }
 
 function currentProvider() {
-  if (state.mode === "demo") return "fake:demo";
   return document.getElementById("providerInput").value.trim() || "fake:demo";
 }
 
@@ -478,6 +475,7 @@ function syncSettings() {
 }
 
 function setMode(mode) {
+  if (!MODE_DESC[mode]) mode = "dry-run";
   state.mode = mode;
   document.querySelectorAll("#modeSeg .mode-btn").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
   document.getElementById("modeDesc").textContent = MODE_DESC[mode];
@@ -615,7 +613,7 @@ async function runTask() {
   }
 
   const provider = currentProvider();
-  const decider = state.mode === "demo" ? "local" : document.getElementById("deciderSel").value;
+  const decider = provider === "fake:demo" ? "local" : document.getElementById("deciderSel").value;
   startTaskCard(text);
   document.getElementById("stopBtn").disabled = false;
   document.getElementById("sendBtn").disabled = true;
@@ -807,16 +805,32 @@ function closeSettings() {
   document.getElementById("settingsModal").classList.remove("open");
 }
 
+const ENV_DEFAULT_PROVIDER = {
+  VERTEX_AI_API_KEY: "vertex:gemini-2.5-flash",
+  ANTHROPIC_API_KEY: "anthropic:claude-haiku-5-5",
+  OPENAI_API_KEY: "openai:gpt-6-luna",
+  GEMINI_API_KEY: "gemini:gemini-2.5-flash",
+  OPENROUTER_API_KEY: "openrouter:anthropic/claude-haiku-5.5",
+};
+
 async function saveKey(envVar) {
   const inp = document.getElementById("k_" + envVar);
+  const val = inp.value;
   const res = await fetch("/api/keys", {
     method: "POST",
     headers: hdr({ "Content-Type": "application/json" }),
-    body: JSON.stringify({ env_var: envVar, value: inp.value }),
+    body: JSON.stringify({ env_var: envVar, value: val }),
   });
   if (res.ok) {
     inp.value = "";
     state.keys = (await res.json()).keys;
+    if (val.trim() && ENV_DEFAULT_PROVIDER[envVar]) {
+      const cur = document.getElementById("providerInput").value.trim();
+      if (!cur || cur === "fake:demo" || envVar === "VERTEX_AI_API_KEY") {
+        document.getElementById("providerInput").value = ENV_DEFAULT_PROVIDER[envVar];
+        syncSettings();
+      }
+    }
     renderKeys();
   }
 }
@@ -872,12 +886,13 @@ async function init() {
     const res = await fetch("/api/status", { headers: hdr() });
     const st = await res.json();
     state.keys = st.keys || {};
-    // Auto-pick a provider whose key is present when switching out of Demo
+    // Pick best configured provider automatically; fall back to offline fake:demo only when zero keys exist
     if (state.keys.vertex?.present) document.getElementById("providerInput").value = "vertex:gemini-2.5-flash";
     else if (state.keys.anthropic?.present) document.getElementById("providerInput").value = "anthropic:claude-haiku-5-5";
     else if (state.keys.openai?.present) document.getElementById("providerInput").value = "openai:gpt-6-luna";
     else if (state.keys.openrouter?.present) document.getElementById("providerInput").value = "openrouter:anthropic/claude-haiku-5.5";
-    else if (state.keys.gemini?.present) document.getElementById("providerInput").value = "gemini:gemini-3.1-flash-lite";
+    else if (state.keys.gemini?.present) document.getElementById("providerInput").value = "gemini:gemini-2.5-flash";
+    else document.getElementById("providerInput").value = "fake:demo";
     setStatus("Ready");
     syncSettings();
   } catch (e) {

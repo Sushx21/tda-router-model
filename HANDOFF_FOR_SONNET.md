@@ -12,7 +12,7 @@
 |---|---|---|
 | Upstream Freefall Brain + Windows CLI (`mss` capture, Win32 `SendInput`, `WH_KEYBOARD_LL`/`WH_MOUSE_LL` double-Esc kill switch, 4-Layer Safety Gate, 6-Clock Telemetry, MCP Server) | `src/freefall/` (commit `c89fa5c`) | Verified — targeted Windows/protocol/latest pytest suite 100% green |
 | Native Windows Desktop Window (Edge WebView2 via `pywebview`, dark Win11 title bar, custom 6-size `.ico`, DPI-aware top-right docking, automatic cleanup on close) | `desktop_app.py`, `ui/freefall.ico` | Verified — `pythonw.exe` smoke launch exit `0`, visibly docked inside 200% DPI work area |
-| Authentic Minimal Freefall UI (circular coral mic button, `Demo` / `Dry-run` / `Drive` switch, `Now` step timeline, interactive confirmation pill, `Settings` modal with editable model picker, `Ping`, `Test TTS`, `Doctor`) | `ui/index.html` | Verified — zero external CDNs (100% air-gap compatible), zero clipping |
+| Authentic Minimal Freefall UI (circular coral mic button, curated 2-mode `Dry-run` / `Drive` switch, `Now` step timeline, interactive confirmation pill, `Settings` modal with editable model picker including `fake:demo`, `Ping`, `Test TTS`, `Doctor`) | `ui/index.html` | Verified — zero external CDNs (100% air-gap compatible), zero clipping |
 | Loopback API Bridge (`127.0.0.1` only, per-launch 32-byte `X-Freefall-UI-Token` CSRF protection, RAM-only session key vault, cursor-based SSE streaming) | `ui_server.py` | Verified — CSRF `401`, SSE 36-event demo, Drive `live_confirm` pipe tested |
 | **Vertex AI Plug-In Wiring** (`vertex:gemini-2.5-flash` / `VERTEX_AI_API_KEY` + `VERTEX_AI_BASE_URL` mapped cleanly onto Freefall's `GeminiProvider`) | `ui_server.py` (`_effective_env`, `_normalize_provider_spec`) | Verified — ready to plug `VERTEX_AI_API_KEY` |
 | **Azure Speech STT + Neural TTS Plug-In** (`AZURE_SPEECH_KEY` + `AZURE_SPEECH_REGION` via pure `httpx`, zero extra SDKs) + automatic Windows offline `System.Speech` fallback | `ui_server.py` (`_transcribe_azure_stt`, `_synthesize_azure_tts`, `_transcribe_windows_offline`, `_synthesize_windows_offline`) | Verified — local `sounddevice` 16 kHz capture + offline STT/TTS verified; Azure REST endpoints wired |
@@ -139,6 +139,88 @@ Start-Process ".\Freefall Studio.lnk"
 
 ### Recommended Enterprise Replication Backlog (Next Phase for Sonnet 5.6)
 1. **Custom Domain Safety Rules (`src/freefall/safety/gate.py`):** Add always-confirm rules for ERP financial postings (e.g., SAP T-codes), SCADA/MES write controls, and external email recipients.
-2. **Private Mode + UIA (`clients/windows/`):** Compile the Rust `freefall-windows` client with corporate Authenticode signing and WiX 5 MSI (`clients/windows/packaging/build-msi.ps1`) to enable Background mode (`--private saplogon`) where the agent operates inside one bound app without moving the user's cursor.
+2. **Private / Background Mode + UIA (`clients/windows/`):** Compile the Rust `freefall-windows` client with corporate Authenticode signing and WiX 5 MSI (`clients/windows/packaging/build-msi.ps1`) to unlock the **3rd execution mode (`Background` / `--private <app>`)**, where the agent operates inside one bound app without moving the user's cursor.
 3. **Vault / PAM Blackout (`clients/windows/src/winlist.rs`):** Add corporate password/PAM windows (CyberArk, SAP Secure Login) to the frame-blackout list.
 4. **Enterprise Auth & Logging:** Replace API keys with corporate OAuth2 / Entra ID / Vertex ADC token brokers, lock `~/.config/freefall/config.toml` via GPO (`allowed_providers`, `allowed_deciders`), and ship redacted `runs/*.jsonl` logs to corporate SIEM.
+
+---
+
+## 7. Mode Curation Decision (`Dry-run` | `Drive` Today → `Background` Next)
+
+The desktop UI intentionally curates the mode switch down to **2 primary modes** instead of 3:
+
+| Mode | In UI Today? | Role & Rationale |
+|---|---|---|
+| **Dry-run** (Default) | **Yes** | Runs your real model (Vertex AI / Gemini / Claude / etc.) on the live screen, prints every planned command and Safety Gate verdict in `Now`, and **clicks nothing**. Essential for safe validation. |
+| **Drive** | **Yes** | Executes real mouse/keyboard input (`--live`) with mandatory live confirmation, Safety Gate prompts, and **Esc twice** kill switch. Essential for real task execution. |
+| **Demo (`fake:demo`)** | Moved to **Settings** | `Demo` is a scripted mock *model*, not an execution mode. Keeping it in the primary mode bar confused users. It now lives cleanly in **Settings → Planner model (`fake:demo`)** and serves only as an automatic zero-key fallback on a brand-new PC. |
+| **Background (`--private <app>`)** | **Unlock in Phase 2** | Upstream's true 3rd mode (`assets/freefall-app-popover-dark.png`). Works inside one bound app via Windows UI Automation (`#N` controls) while the user's pointer stays free. Add this 3rd tab back to `ui/index.html` once Sonnet 5.6 compiles & signs `clients/windows/` (Rust) and connects `ui_server.py` to `freefall serve` (`ws://127.0.0.1:8765/v1/session`). |
+
+---
+
+## 8. Upstream GitHub Subsumption Protocol (Continuous Ingestion from `walidboulanouar/freefall`)
+
+> **Directive for Claude Sonnet 5.6:** Treat `https://github.com/walidboulanouar/freefall` (currently pinned at `c89fa5c`) as a **living upstream engine**. Whenever asked to upgrade, harden, or absorb new best abilities from upstream GitHub, execute the protocol below so the replicated enterprise app continuously gains upstream breakthroughs without losing corporate security or desktop wrappers.
+
+### A. Why Zero-Conflict Subsumption Works Here
+- **Strict Separation Rule:** Keep upstream `src/freefall/`, `clients/windows/`, and `protocol/` untouched (or isolate enterprise policy hooks into small, clearly marked plugin modules such as `src/freefall/providers/vertex_adc.py` and `src/freefall/safety/enterprise_rules.py`).
+- All desktop UI, loopback bridge, and Azure/Vertex adapter code lives in sibling files (`desktop_app.py`, `ui_server.py`, `ui/`), so upstream `git merge` / `git cherry-pick` updates apply cleanly.
+
+### B. Exact Upstream Sync & Audit Workflow (For Sonnet 5.6)
+```powershell
+# 1. Fetch latest upstream commits & tags (read-only)
+git remote add upstream https://github.com/walidboulanouar/freefall.git 2>$null
+git fetch upstream --tags
+
+# 2. Inspect incremental changes since last pinned baseline (c89fa5c)
+git log c89fa5c..upstream/main --oneline --stat
+git diff c89fa5c..upstream/main -- src/freefall/safety/ clients/windows/ src/freefall/providers/ src/freefall/brain/
+
+# 3. Verify release integrity if pulling a tagged release
+#    Check SHA256SUMS + freefall-sbom.spdx.json + SECURITY.md notes before merging.
+
+# 4. Merge or cherry-pick approved commits onto an upgrade branch
+git checkout -b upstream-sync-$(Get-Date -Format yyyy-MM-dd)
+git merge --no-commit upstream/main   # or cherry-pick specific commits
+
+# 5. Exclude upstream .github/workflows/* if corporate repo forbids external CI workflows
+git checkout HEAD -- .github/workflows 2>$null
+
+# 6. Run full offline regression & Windows desktop smoke checks before promoting
+.\.venv\Scripts\pytest.exe -q tests/test_windows_input.py tests/test_windows_hook.py tests/test_protocol_spec.py tests/test_model_connections.py tests/test_provider_warm.py
+.\.venv\Scripts\python.exe desktop_app.py --check
+.\.venv\Scripts\pythonw.exe desktop_app.py --smoke-window
+```
+
+### C. Upstream Capabilities Matrix — What to Subsume vs. Adapt vs. Gate
+
+#### 1. Auto-Subsume (Always Pull Incremental Improvements)
+| Upstream Area | Key Paths | Best Abilities to Subsume Continuously |
+|---|---|---|
+| **4-Layer Safety Gate** | `src/freefall/safety/` | New disguised Windows shell/PowerShell obfuscation catches (`d^el`, carets, backticks, `-EncodedCommand`), Hinglish & multilingual triggers, double-send protection, repeat/loop guards, always-confirm credential/payment/signature rules. |
+| **Windows Native Client & UIA** | `clients/windows/src/` | WinRT Graphics Capture improvements, Background mode UIA typing verification (e.g. `#1155` read-back & no-activate e2e fixes), password-manager window blackout (`winlist.rs`), Windows key/hotkey fixes, WiX 5 MSI packaging. |
+| **Brain Speed & Reliability** | `src/freefall/brain/`, `src/freefall/server/` | Warmed HTTP/2 model connections (`test_provider_warm.py`), `brain/settle.py` frame settle timing, repeat guard, task-list reliability (watch upstream `#3034` fix so `_clear_stale_queued_tasks` can retire once fixed upstream), port-in-use recovery. |
+| **Instant Zero-Latency Commands** | `src/freefall/instant.py` | Sub-25ms deterministic commands (`scroll`, `zoom`, `next tab`, `click`, `type`, `open`, `again`) that skip LLM latency and API cost entirely while still passing through Safety Gate. |
+| **Protocol & Telemetry** | `protocol/`, `src/freefall/replay.py`, `src/freefall/bench.py` | Schema v1 client-brain JSON contract updates, Six Clocks timing telemetry, offline latency benchmarks (`make bench-speed`). |
+
+#### 2. Subsume & Adapt to Enterprise Stack (High-Leverage Upgrades Already in `c89fa5c`+)
+| Upstream Capability | Upstream Entry Point | Enterprise Adaptation for Sonnet 5.6 |
+|---|---|---|
+| **Background + Private Mode** | `clients/windows/` (`--mode background --private <app>`) + `freefall serve` | Compile & Authenticode-sign the Rust client, then add the **Background** tab back to `ui/index.html` with an app picker so the agent operates inside one bound ERP/Office window without touching the user's cursor or capturing other windows. |
+| **MCP Server (`freefall mcp`)** | `src/freefall/mcp/` | Expose `freefall_observe`, `freefall_run_task`, `freefall_act`, `freefall_decide`, and `freefall_set_mode` over loopback/authenticated HTTP (`FREEFALL_MCP_TOKEN`) so enterprise agents (Claude/Vertex orchestrators) can drive desktop apps through the exact same Safety Gate. |
+| **Full-Duplex Live Voice + Screen** | `src/freefall/providers/gemini_live.py` (`gemini-live:<model>`) | Adapt to corporate Vertex AI Live/WebSocket endpoint for barge-in voice ("stop" interrupts immediately, sees screen continuously at ~1 fps while speaking). |
+| **On-Device Offline STT (Air-Gapped Plants)** | `freefall speech-model install parakeet:v3` / `canary:180m-flash` / `whisper-local` | Mirror pinned SHA-256 ONNX/GGML weights internally (do not pull live from Hugging Face on plant PCs) so factory/air-gapped workstations get accurate local STT with zero cloud audio egress. |
+| **Fast Typed Decision Models** | `src/freefall/decide/` (`structured:<provider>`, `nemotron`) | Replace heuristic `local` decider with either `structured:vertex:gemini-2.5-flash` or self-hosted **Nemotron 3.5 Decision 8B** on internal vLLM/SGLang (`FREEFALL_NEMOTRON_BASE_URL`) for sub-second risk & step-done checks. |
+| **Optional Pointer Grounding Lane** | `FREEFALL_POINTER=dexter` (`Dexter-1 0.8B`) | Self-host Dexter-1 on an internal GPU behind `wss://` + `FREEFALL_DEXTER_KEY` for ~130 ms pixel targeting on dense legacy Windows UIs without sending extra high-res turns to cloud LLMs. |
+| **Per-App Notes & Routines Replay** | `freefall notes`, `src/freefall/routines/` | Enable SOP guardrails per Windows app (e.g., formatting conventions in Outlook/SAP) and deterministic replay of approved multi-step routines across Windows UIA controls. |
+| **Guide Mode (Explain & Annotate, Never Click)** | Upstream `guide` mode (`point`, `circle`, `arrow`, `highlight`) | Port the macOS transparent click-through overlay concept to Windows (`WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOPMOST`) for operator training and SOP walkthroughs where the agent visually highlights buttons without clicking. |
+
+#### 3. Gate / Do Not Subsume Automatically
+- **Upstream `.github/workflows/*`:** Never copy upstream GitHub Actions workflows into internal repositories.
+- **Unapproved Consumer Routes:** Keep consumer `chatgpt:` (Codex login), public `openrouter:`, and unverified external downloads disabled via corporate GPO `config.toml` (`allowed_providers`, `allowed_deciders`).
+- **Auto-Updaters Without Corporate Signing:** Keep upstream auto-update disabled until pointing exclusively at the enterprise's signed MSI distribution server.
+
+### D. Upstream Watchlist (Active Issues & Branches Checked at Pin `c89fa5c`)
+- **`#3034` (Stale queued tasks in `tasks.sqlite`):** Currently mitigated in `ui_server.py` (`_clear_stale_queued_tasks`); check upstream commits before retiring workaround.
+- **Windows Background Typing (`#1155` / branch `tmp/win-e2e-no-activate`):** Upstream is actively hardening non-activated Background typing and UIA verification on Windows — pull these fixes as soon as they land on `upstream/main`.
+- **Windows Client Maturity (`v0.3.1` preview → GA):** Track `docs/release-notes/` on every upstream minor release (`v0.3.2`, `v0.4.0+`) for Windows capture, DPI, and MSI signing improvements.
