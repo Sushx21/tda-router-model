@@ -3,19 +3,23 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Freefall</title>
+<title>Aura</title>
 <style>
   :root {
-    --bg: #14161B;
-    --surface: #1B1E25;
-    --surface-2: #222630;
-    --border: #2B303D;
-    --border-hi: #3B4254;
-    --text: #F3F4F6;
-    --text-dim: #9CA3AF;
-    --text-muted: #6B7280;
-    --coral: #F96332;
-    --coral-soft: rgba(249, 99, 50, 0.16);
+    --bg: #0B1422;
+    --surface: #122035;
+    --surface-2: #1A2F4E;
+    --surface-recess: #08101C;
+    --border: #254066;
+    --border-hi: #345B8E;
+    --text: #F4F8FC;
+    --text-dim: #9DB6D4;
+    --text-muted: #6E8CAE;
+    --brand: #005DAA;
+    --brand-hover: #0070CC;
+    --brand-light: #2B90E8;
+    --brand-sky: #7EC4FF;
+    --brand-fill: #0D294B;
     --amber: #F59E0B;
     --green: #10B981;
     --red: #EF4444;
@@ -30,15 +34,16 @@
     overflow: hidden; user-select: none;
   }
 
-  /* Subtle dark scrollbars */
+  /* Solid dark scrollbars */
   ::-webkit-scrollbar { width: 6px; height: 6px; }
-  ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: #2F3545; border-radius: 3px; }
-  ::-webkit-scrollbar-thumb:hover { background: #434B61; }
+  ::-webkit-scrollbar-track { background: var(--surface); }
+  ::-webkit-scrollbar-thumb { background: #2A4770; border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--brand-light); }
 
   .app {
     display: flex; flex-direction: column; height: 100vh; width: 100%;
     padding: 16px 18px 14px; gap: 13px; overflow-x: hidden;
+    background: var(--bg);
   }
 
   /* Header */
@@ -48,43 +53,43 @@
   .status-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text-dim); font-weight: 500; }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
   .dot.amber { background: var(--amber); }
-  .dot.coral { background: var(--coral); box-shadow: 0 0 8px var(--coral); }
+  .dot.brand { background: var(--brand-light); box-shadow: 0 0 8px var(--brand-light); }
   .dot.red { background: var(--red); box-shadow: 0 0 8px var(--red); }
 
   .icon-btn {
-    width: 30px; height: 30px; border-radius: 8px; border: 1px solid transparent;
-    background: transparent; color: var(--text-dim); display: grid; place-items: center;
+    width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text-dim); display: grid; place-items: center;
     cursor: pointer; transition: all 0.14s;
   }
-  .icon-btn:hover { background: var(--surface-2); border-color: var(--border); color: var(--text); }
+  .icon-btn:hover { background: var(--surface-2); border-color: var(--brand-light); color: var(--text); }
 
-  /* Ask / Talk Bar */
+  /* Ask / Talk Bar — 100% solid opaque box */
   .ask-bar {
     display: flex; align-items: center; gap: 10px;
     background: var(--surface); border: 1px solid var(--border);
     border-radius: 13px; padding: 7px 9px 7px 8px;
     transition: border-color 0.15s;
   }
-  .ask-bar:focus-within { border-color: var(--border-hi); }
+  .ask-bar:focus-within { border-color: var(--brand-light); }
 
   .mic-btn {
     width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
-    border: 1.5px solid var(--coral); background: var(--coral-soft); color: var(--coral);
+    border: 1.5px solid var(--brand-light); background: var(--brand-fill); color: var(--brand-sky);
     display: grid; place-items: center; cursor: pointer; transition: all 0.15s;
   }
-  .mic-btn:hover { background: rgba(249, 99, 50, 0.26); }
+  .mic-btn:hover { background: var(--brand); border-color: var(--brand-sky); color: #FFFFFF; }
   .mic-btn.recording {
-    background: var(--coral); color: #FFF; border-color: #FF9470;
+    background: var(--brand); color: #FFFFFF; border-color: var(--brand-sky);
     animation: ring 1.15s infinite;
   }
   .mic-btn:disabled { opacity: 0.5; cursor: wait; }
   @keyframes ring {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(249, 99, 50, 0.55); }
-    50% { box-shadow: 0 0 0 8px rgba(249, 99, 50, 0); }
+    0%, 100% { box-shadow: 0 0 0 0 rgba(43, 144, 232, 0.55); }
+    50% { box-shadow: 0 0 0 8px rgba(43, 144, 232, 0); }
   }
 
   .ask-input {
-    flex: 1; background: transparent; border: none; outline: none;
+    flex: 1; background: var(--surface); border: none; outline: none;
     color: var(--text); font-family: inherit; font-size: 14px;
     min-width: 0; user-select: text;
   }
@@ -92,47 +97,50 @@
 
   .kbd-btn {
     background: var(--surface-2); border: 1px solid var(--border);
-    color: var(--text-dim); border-radius: 7px; padding: 5px 10px;
+    color: var(--text); border-radius: 7px; padding: 5px 10px;
     font-family: inherit; font-size: 12px; font-weight: 600;
     cursor: pointer; transition: all 0.14s; white-space: nowrap;
   }
-  .kbd-btn:hover { border-color: var(--coral); color: var(--text); }
-  .kbd-btn.send { background: var(--coral); border-color: var(--coral); color: #FFF; }
-  .kbd-btn.send:hover { background: #E35426; }
+  .kbd-btn:hover { border-color: var(--brand-light); background: #213B61; color: #FFFFFF; }
+  .kbd-btn.send { background: var(--brand); border-color: var(--brand-light); color: #FFFFFF; }
+  .kbd-btn.send:hover { background: var(--brand-hover); border-color: var(--brand-sky); }
 
-  /* Voice Meter */
+  /* Voice Meter — solid opaque */
   .voice-strip {
     display: none; align-items: center; gap: 9px; margin-top: -6px;
     padding: 6px 11px; border-radius: 9px;
-    background: rgba(249, 99, 50, 0.12); border: 1px solid rgba(249, 99, 50, 0.35);
+    background: var(--brand-fill); border: 1px solid var(--brand-light);
     font-size: 12px;
   }
   .voice-strip.show { display: flex; }
-  .meter { flex: 1; height: 5px; background: #262B36; border-radius: 3px; overflow: hidden; }
-  .meter-fill { height: 100%; width: 8%; background: var(--coral); transition: width 0.08s linear; }
+  .meter { flex: 1; height: 5px; background: var(--surface-recess); border-radius: 3px; overflow: hidden; }
+  .meter-fill { height: 100%; width: 8%; background: var(--brand-light); transition: width 0.08s linear; }
 
-  /* Mode Switch (curated to Dry-run | Drive) */
+  /* Mode Switch (curated to Dry-run | Drive) — solid opaque */
   .mode-wrap { display: flex; flex-direction: column; gap: 7px; }
   .mode-seg {
     display: grid; grid-template-columns: repeat(2, 1fr);
-    background: #101216; border: 1px solid var(--border);
+    background: var(--surface-recess); border: 1px solid var(--border);
     border-radius: 10px; padding: 3px; gap: 3px;
   }
   .mode-btn {
-    padding: 7px 8px; border-radius: 7px; border: none; background: transparent;
+    padding: 7px 8px; border-radius: 7px; border: 1px solid transparent; background: transparent;
     color: var(--text-dim); font-family: inherit; font-size: 13px; font-weight: 600;
     cursor: pointer; transition: all 0.14s;
   }
-  .mode-btn:hover { color: var(--text); }
-  .mode-btn.active { background: var(--surface-2); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.4); }
+  .mode-btn:hover { color: var(--text); background: var(--surface); }
+  .mode-btn.active {
+    background: var(--brand); border-color: var(--brand-light);
+    color: #FFFFFF; box-shadow: 0 1px 4px rgba(0,0,0,0.45);
+  }
   .mode-desc { font-size: 12.2px; color: var(--text-dim); padding: 0 2px; }
 
   .divider { height: 1px; background: var(--border); }
 
-  /* Confirmation Banner */
+  /* Confirmation Banner — solid opaque */
   .confirm-card {
     display: none; align-items: center; justify-content: space-between; gap: 10px;
-    background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.45);
+    background: #2A2009; border: 1px solid #D97706;
     border-radius: 11px; padding: 10px 12px;
   }
   .confirm-card.show { display: flex; }
@@ -174,10 +182,10 @@
     width: 19px; height: 19px; border-radius: 50%; flex-shrink: 0; margin-top: 1px;
     display: grid; place-items: center; font-size: 11px; font-weight: 800;
   }
-  .step-icon.ok { background: var(--coral-soft); color: var(--coral); border: 1px solid rgba(249,99,50,0.4); }
-  .step-icon.warn { background: rgba(245,158,11,0.14); color: var(--amber); border: 1.5px solid var(--amber); }
-  .step-icon.deny { background: rgba(239,68,68,0.16); color: var(--red); border: 1px solid var(--red); }
-  .step-icon.info { background: transparent; color: var(--text-muted); border: 1.5px solid var(--border-hi); }
+  .step-icon.ok { background: var(--brand-fill); color: var(--brand-sky); border: 1px solid var(--brand-light); }
+  .step-icon.warn { background: #2B2009; color: #FBBF24; border: 1.5px solid var(--amber); }
+  .step-icon.deny { background: #361218; color: #FCA5A5; border: 1px solid var(--red); }
+  .step-icon.info { background: var(--surface-2); color: var(--text-dim); border: 1.5px solid var(--border-hi); }
   .step-text { font-size: 13.2px; color: var(--text); word-break: break-word; }
   .step-text.dim { color: var(--text-dim); }
   .step-time { font-family: var(--mono); font-size: 11.5px; color: var(--text-dim); white-space: nowrap; flex-shrink: 0; }
@@ -189,15 +197,15 @@
   .empty-state p { font-size: 12.5px; max-width: 310px; }
   .quick-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 4px; }
   .quick-chip {
-    background: var(--surface-2); border: 1px solid var(--border); color: var(--text-dim);
+    background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
     border-radius: 99px; padding: 4px 10px; font-size: 11.5px; cursor: pointer;
   }
-  .quick-chip:hover { border-color: var(--coral); color: var(--text); }
+  .quick-chip:hover { border-color: var(--brand-light); background: var(--brand); color: #FFFFFF; }
 
-  /* Raw log drawer (hidden unless toggled) */
+  /* Raw log drawer (hidden unless toggled) — solid opaque */
   .raw-log {
     display: none; margin-top: 10px; padding: 8px 10px; border-radius: 8px;
-    background: #0E1014; border: 1px solid var(--border);
+    background: var(--surface-recess); border: 1px solid var(--border);
     font-family: var(--mono); font-size: 11px; color: var(--text-dim);
     max-height: 120px; overflow-y: auto; white-space: pre-wrap; user-select: text;
   }
@@ -212,19 +220,19 @@
     background: none; border: none; color: var(--text-dim); font-family: inherit;
     font-size: 11.5px; cursor: pointer; padding: 0;
   }
-  .link-btn:hover { color: var(--text); text-decoration: underline; }
+  .link-btn:hover { color: var(--brand-sky); text-decoration: underline; }
 
-  /* Settings Modal */
+  /* Settings Modal — 100% solid opaque */
   .modal-bg {
-    position: fixed; inset: 0; background: rgba(7, 8, 12, 0.78);
+    position: fixed; inset: 0; background: #070D17;
     display: none; place-items: center; z-index: 40; padding: 16px;
   }
   .modal-bg.open { display: grid; }
   .modal {
     width: 100%; max-width: 440px; max-height: 90vh; overflow-y: auto;
-    background: var(--surface); border: 1px solid var(--border-hi);
+    background: var(--surface); border: 1px solid var(--brand-light);
     border-radius: 14px; padding: 16px 18px;
-    box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+    box-shadow: 0 20px 50px rgba(0,0,0,0.7);
   }
   .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
   .modal-title { font-size: 14.5px; font-weight: 700; }
@@ -234,16 +242,16 @@
     width: 100%; background: var(--bg); border: 1px solid var(--border);
     color: var(--text); border-radius: 8px; padding: 7px 10px; font-family: inherit; font-size: 12.5px; outline: none;
   }
-  .field select:focus, .field input:focus { border-color: var(--coral); }
+  .field select:focus, .field input:focus { border-color: var(--brand-light); }
   .key-row { display: flex; gap: 6px; align-items: center; margin-bottom: 7px; }
   .key-row input { flex: 1; }
   .tag {
     font-size: 10.5px; font-weight: 600; padding: 2px 7px; border-radius: 99px;
     background: var(--surface-2); color: var(--text-dim); border: 1px solid var(--border);
   }
-  .tag.ok { background: rgba(16,185,129,0.16); color: #6EE7B7; border-color: rgba(16,185,129,0.35); }
+  .tag.ok { background: #0B3028; color: #6EE7B7; border-color: var(--green); }
   .doctor-pre {
-    display: none; margin-top: 8px; background: #0E1014; border: 1px solid var(--border);
+    display: none; margin-top: 8px; background: var(--surface-recess); border: 1px solid var(--border);
     border-radius: 8px; padding: 8px; font-family: var(--mono); font-size: 10.5px;
     color: var(--text-dim); max-height: 140px; overflow-y: auto; white-space: pre-wrap; user-select: text;
   }
@@ -255,11 +263,13 @@
   <!-- Header -->
   <header class="header">
     <div class="brand">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-        <path d="M4 3.5L17.5 8.8C20.8 10.2 21.8 14 20.2 17.2C18.6 20.4 14.7 21.6 11.4 20.1C8.1 18.6 6.8 15 6 11.6L4 3.5Z" fill="#F96332"/>
-        <ellipse cx="13.8" cy="13.5" rx="3.3" ry="2.1" transform="rotate(-32 13.8 13.5)" fill="#FFB399" fill-opacity="0.65"/>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+        <rect x="1.5" y="1.5" width="21" height="21" rx="5.5" fill="#005DAA" stroke="#4AA9F5" stroke-width="1.2"/>
+        <circle cx="12" cy="12" r="7.2" stroke="#8CD0FF" stroke-width="1.35"/>
+        <path d="M8.2 16.4L12 7.2L15.8 16.4" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+        <line x1="9.7" y1="13.5" x2="14.3" y2="13.5" stroke="#8CD0FF" stroke-width="1.6" stroke-linecap="round"/>
       </svg>
-      <span>Freefall</span>
+      <span>Aura</span>
     </div>
     <div class="header-right">
       <span class="status-pill"><span id="statusDot" class="dot"></span><span id="statusText">Ready</span></span>
@@ -278,13 +288,13 @@
         <rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="19" x2="12" y2="22"/>
       </svg>
     </button>
-    <input id="askInput" class="ask-input" type="text" placeholder="Ask Freefall to do something" onkeydown="if(event.key==='Enter') runTask()">
+    <input id="askInput" class="ask-input" type="text" placeholder="Ask Aura to do something" onkeydown="if(event.key==='Enter') runTask()">
     <button id="sendBtn" class="kbd-btn send" onclick="runTask()">Run</button>
   </div>
 
   <!-- Live Mic Meter -->
   <div id="voiceStrip" class="voice-strip">
-    <span style="color:#FCA5A5;font-weight:700;">● Listening <span id="voiceSecs">0.0</span>s</span>
+    <span style="color:#8CD0FF;font-weight:700;">● Listening <span id="voiceSecs">0.0</span>s</span>
     <div class="meter"><div id="voiceFill" class="meter-fill"></div></div>
     <button class="kbd-btn" onclick="toggleVoice()">Done</button>
   </div>
@@ -318,7 +328,7 @@
 
     <div class="now-card">
       <div id="emptyState" class="empty-state">
-        <p>Click the orange mic to talk, or type what you want Freefall to do. Dry-run plans safely without clicking.</p>
+        <p>Click the blue mic to talk, or type what you want Aura to do. Dry-run plans safely without clicking.</p>
         <div class="quick-row">
           <button class="quick-chip" onclick="quickAsk('scroll down', null)">Scroll down</button>
           <button class="quick-chip" onclick="quickAsk('describe what is on my screen', null)">Describe screen</button>
@@ -564,7 +574,7 @@ async function testTts() {
   const res = await fetch("/api/tts", {
     method: "POST",
     headers: hdr({ "Content-Type": "application/json" }),
-    body: JSON.stringify({ text: "Freefall voice is ready.", backend: "auto" }),
+    body: JSON.stringify({ text: "Aura voice is ready.", backend: "auto" }),
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
@@ -608,7 +618,7 @@ async function runTask() {
   if (!text) return;
   if (!state.connected) {
     startTaskCard(text);
-    addStep("Launch via the Freefall Studio shortcut to run tasks.", "warn");
+    addStep("Launch via the Aura shortcut to run tasks.", "warn");
     return;
   }
 
@@ -617,7 +627,7 @@ async function runTask() {
   startTaskCard(text);
   document.getElementById("stopBtn").disabled = false;
   document.getElementById("sendBtn").disabled = true;
-  setStatus("Working", "coral");
+  setStatus("Working", "brand");
 
   try {
     const res = await fetch("/api/run", {
@@ -680,7 +690,7 @@ function acceptPrompt() {
 async function respondPrompt(ans) {
   if (!state.activeRunId) return;
   document.getElementById("confirmCard").classList.remove("show");
-  setStatus("Working", "coral");
+  setStatus("Working", "brand");
   await fetch(`/api/run/${state.activeRunId}/respond`, {
     method: "POST",
     headers: hdr({ "Content-Type": "application/json" }),
@@ -712,7 +722,7 @@ async function toggleVoice() {
     state.recording = true;
     btn.classList.add("recording");
     strip.classList.add("show");
-    setStatus("Listening", "coral");
+    setStatus("Listening", "brand");
     state.voicePoll = setInterval(async () => {
       try {
         const r = await fetch("/api/voice/level", { headers: hdr() });

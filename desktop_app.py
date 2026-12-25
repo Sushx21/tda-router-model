@@ -1,8 +1,8 @@
-"""Native Windows Desktop App for Freefall Studio (WebView2 via pywebview).
+"""Native Windows Desktop App for Aura (powered by Freefall, WebView2 via pywebview).
 
-Double-click FreefallStudio.exe (or run pythonw.exe desktop_app.py) to open
-Freefall Studio in a real native Windows window with dark title bar, custom
-taskbar icon, embedded loopback bridge, and automatic clean shutdown on close.
+Double-click Aura.lnk (or run pythonw.exe desktop_app.py) to open Aura in a
+solid opaque native Windows window with Tata Steel Blue styling, dark navy
+title bar, custom taskbar icon, embedded loopback bridge, and clean shutdown.
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ import urllib.request
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent
-ICON_PATH = REPO_ROOT / "ui" / "freefall.ico"
+ICON_PATH = REPO_ROOT / "ui" / "aura.ico"
 LOG_PATH = REPO_ROOT / ".scratch" / "desktop_app.log"
 
 if str(REPO_ROOT) not in sys.path:
@@ -54,7 +54,7 @@ def _init_win32_shell() -> None:
     if sys.platform != "win32":
         return
     try:
-        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Freefall.Studio.Desktop.0.3")
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Aura.Desktop.0.3")
     except Exception:
         pass
     try:
@@ -106,13 +106,26 @@ def _style_native_window(title: str, icon_path: Path) -> None:
     except Exception:
         pass
 
-    # Dark title bar (attribute 20 on Win11 / Win10 20H1+, fallback 19 on older Win10)
+    # Enforce solid opaque Win11 window frame (no Mica/Acrylic transparency), dark title bar,
+    # deep Tata navy caption (#0B1422 -> BGR 0x0022140B), and Tata Steel Blue border (#005DAA -> BGR 0x00AA5D00)
     dark = ctypes.c_int(1)
     for attr in (20, 19):
         try:
             dwmapi.DwmSetWindowAttribute(hwnd, attr, ctypes.byref(dark), ctypes.sizeof(dark))
         except Exception:
             pass
+    try:
+        no_backdrop = ctypes.c_int(1)  # DWMSBT_NONE (opaque)
+        dwmapi.DwmSetWindowAttribute(hwnd, 38, ctypes.byref(no_backdrop), ctypes.sizeof(no_backdrop))
+    except Exception:
+        pass
+    try:
+        caption_bgr = ctypes.c_uint32(0x0022140B)  # #0B1422
+        dwmapi.DwmSetWindowAttribute(hwnd, 35, ctypes.byref(caption_bgr), ctypes.sizeof(caption_bgr))
+        border_bgr = ctypes.c_uint32(0x00AA5D00)  # #005DAA (Tata Steel Blue)
+        dwmapi.DwmSetWindowAttribute(hwnd, 34, ctypes.byref(border_bgr), ctypes.sizeof(border_bgr))
+    except Exception:
+        pass
 
     # Apply multi-size .ico to title bar (ICON_SMALL=0) and taskbar/Alt+Tab (ICON_BIG=1)
     if icon_path.is_file():
@@ -263,7 +276,7 @@ def main() -> int:
     smoke_window = "--smoke-window" in sys.argv
 
     _init_win32_shell()
-    window_title = "Freefall"
+    window_title = "Aura"
     bridge: _EmbeddedBridge | None = None
 
     try:
@@ -282,7 +295,8 @@ def main() -> int:
             width=win_w,
             height=win_h,
             min_size=(400, 500),
-            background_color="#14161B",
+            transparent=False,
+            background_color="#0B1422",
             text_select=True,
         )
 
@@ -334,8 +348,8 @@ def main() -> int:
         except Exception:
             pass
         _show_error_box(
-            "Freefall Studio — Launch Error",
-            f"Could not start Freefall Studio.\n\nSee log: {LOG_PATH}\n\n{err.splitlines()[-1]}",
+            "Aura — Launch Error",
+            f"Could not start Aura.\n\nSee log: {LOG_PATH}\n\n{err.splitlines()[-1]}",
         )
         return 1
 

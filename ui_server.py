@@ -228,7 +228,7 @@ async def _synthesize_azure_tts(text: str, env: dict[str, str]) -> tuple[bytes, 
                 "Ocp-Apim-Subscription-Key": key,
                 "Content-Type": "application/ssml+xml",
                 "X-Microsoft-OutputFormat": "audio-24khz-48kbitrate-mono-mp3",
-                "User-Agent": "FreefallDesktop",
+                "User-Agent": "AuraDesktop",
             },
             content=ssml.encode("utf-8"),
         )
@@ -1114,7 +1114,7 @@ app = Starlette(
 def main() -> None:
     import uvicorn
 
-    print(f"Freefall running at http://127.0.0.1:{PORT}", flush=True)
+    print(f"Aura running at http://127.0.0.1:{PORT}", flush=True)
     uvicorn.run(app, host="127.0.0.1", port=PORT, log_level="warning")
 
 

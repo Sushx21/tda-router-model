@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions
-title Freefall Studio Launcher
+title Aura Launcher
 set "ROOT=%~dp0"
 set "PY=%ROOT%.venv\Scripts\python.exe"
 set "SERVER=%ROOT%ui_server.py"
@@ -17,15 +17,15 @@ rem Check if bridge is already running on 127.0.0.1:8787
 "%PY%" -c "import urllib.request, sys; urllib.request.urlopen('%URL%/health', timeout=1); sys.exit(0)" >nul 2>&1
 if "%errorlevel%"=="0" goto open_ui
 
-echo Starting Freefall Studio local bridge on %URL% ...
-start "Freefall Studio Bridge" /min "%PY%" "%SERVER%"
+echo Starting Aura local bridge on %URL% ...
+start "Aura Bridge" /min "%PY%" "%SERVER%"
 
 for /l %%i in (1,1,20) do (
   "%PY%" -c "import urllib.request, sys; urllib.request.urlopen('%URL%/health', timeout=1); sys.exit(0)" >nul 2>&1 && goto open_ui
   timeout /t 1 /nobreak >nul
 )
 
-echo [ERROR] Bridge did not start within 20 seconds. Check the "Freefall Studio Bridge" taskbar window.
+echo [ERROR] Bridge did not start within 20 seconds. Check the "Aura Bridge" taskbar window.
 pause
 exit /b 1
 

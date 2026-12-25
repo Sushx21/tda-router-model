@@ -1,10 +1,10 @@
 @echo off
 setlocal EnableExtensions
-title Freefall Studio — First-Time Setup
+title Aura — First-Time Setup
 cd /d "%~dp0"
 
 echo =======================================================
-echo   Freefall Studio — Portable Windows Desktop Setup
+echo   Aura — Portable Windows Desktop Setup
 echo =======================================================
 echo.
 
@@ -34,14 +34,14 @@ if not exist ".env" (
   )
 )
 
-echo [3/4] Creating Freefall Studio shortcut for this folder ...
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$r=(Get-Location).Path; $w=New-Object -ComObject WScript.Shell; $s=$w.CreateShortcut(\"$r\Freefall Studio.lnk\"); $s.TargetPath=\"$r\.venv\Scripts\pythonw.exe\"; $s.Arguments=\"`\"$r\desktop_app.py`\"\"; $s.WorkingDirectory=$r; $s.IconLocation=\"$r\ui\freefall.ico,0\"; $s.Description='Freefall Studio — Voice & Screen Agent'; $s.Save()" || goto fail
+echo [3/4] Creating Aura shortcut for this folder ...
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$r=(Get-Location).Path; $w=New-Object -ComObject WScript.Shell; $s=$w.CreateShortcut(\"$r\Aura.lnk\"); $s.TargetPath=\"$r\.venv\Scripts\pythonw.exe\"; $s.Arguments=\"`\"$r\desktop_app.py`\"\"; $s.WorkingDirectory=$r; $s.IconLocation=\"$r\ui\aura.ico,0\"; $s.Description='Aura — Voice & Screen Computer-Use Agent'; $s.Save()" || goto fail
 
 echo [4/4] Verifying installation ...
 .\.venv\Scripts\python.exe desktop_app.py --check || goto fail
 
 echo.
-echo [SUCCESS] Setup complete! Double-click "Freefall Studio" (orange drop icon) to launch.
+echo [SUCCESS] Setup complete! Double-click "Aura" (Tata Steel Blue icon) to launch.
 pause
 exit /b 0
 

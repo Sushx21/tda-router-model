@@ -1,8 +1,9 @@
-# Engineering Handoff Specification — Freefall Windows Desktop App (Vertex AI + Azure Speech Ready)
+# Engineering Handoff Specification — Aura Windows Desktop App (Powered by Freefall, Vertex AI + Azure Speech Ready)
 
-> **Audience:** AI Coding Agent (Claude Sonnet 5.6) & Engineering Team replicating and extending this voice-and-screen computer-use desktop application inside an enterprise Windows environment.
-> **Upstream Base:** `https://github.com/walidboulanouar/freefall.git` — `v0.3.1` + latest `main` commit `c89fa5c` (MIT License).
-> **Design Invariant:** **Zero upstream tracked files were modified.** All desktop UI, local bridge, Vertex AI wiring, and Azure Speech (STT/TTS) extensions live cleanly in self-contained additive files.
+> **Audience:** AI Coding Agent (Claude Sonnet 5.6) & Engineering Team replicating and extending **Aura**, a voice-and-screen computer-use desktop application for enterprise Windows environments.
+> **Product Identity:** **Aura** (Tata Steel Blue `#005DAA` + 100% solid opaque dark steel-navy UI).
+> **Upstream Engine:** `https://github.com/walidboulanouar/freefall.git` — `v0.3.1` + latest `main` commit `c89fa5c` (MIT License).
+> **Design Invariant:** **Zero upstream tracked files were modified.** All Aura branding, opaque Tata Steel Blue UI, local bridge, Vertex AI wiring, and Azure Speech (STT/TTS) extensions live cleanly in self-contained additive files so future upstream Freefall updates subsume cleanly.
 
 ---
 
@@ -11,8 +12,8 @@
 | Feature | Implementation File | Status |
 |---|---|---|
 | Upstream Freefall Brain + Windows CLI (`mss` capture, Win32 `SendInput`, `WH_KEYBOARD_LL`/`WH_MOUSE_LL` double-Esc kill switch, 4-Layer Safety Gate, 6-Clock Telemetry, MCP Server) | `src/freefall/` (commit `c89fa5c`) | Verified — targeted Windows/protocol/latest pytest suite 100% green |
-| Native Windows Desktop Window (Edge WebView2 via `pywebview`, dark Win11 title bar, custom 6-size `.ico`, DPI-aware top-right docking, automatic cleanup on close) | `desktop_app.py`, `ui/freefall.ico` | Verified — `pythonw.exe` smoke launch exit `0`, visibly docked inside 200% DPI work area |
-| Authentic Minimal Freefall UI (circular coral mic button, curated 2-mode `Dry-run` / `Drive` switch, `Now` step timeline, interactive confirmation pill, `Settings` modal with editable model picker including `fake:demo`, `Ping`, `Test TTS`, `Doctor`) | `ui/index.html` | Verified — zero external CDNs (100% air-gap compatible), zero clipping |
+| Native Windows Desktop Window (`Aura` — solid opaque Edge WebView2 via `pywebview`, Win11 `DWMSBT_NONE` opaque frame, `#0B1422` caption, `#005DAA` Tata Steel Blue border, custom 7-size `aura.ico`, DPI-aware top-right docking, automatic cleanup on close) | `desktop_app.py`, `ui/aura.ico` | Verified — `pythonw.exe` smoke launch exit `0`, visibly docked inside 200% DPI work area |
+| Aura Opaque Tata Steel Blue UI (blue circular mic button, curated 2-mode `Dry-run` / `Drive` switch, `Now` step timeline, solid opaque cards & modal, interactive confirmation pill, `Settings` modal with editable model picker including `fake:demo`, `Ping`, `Test TTS`, `Doctor`) | `ui/index.html` | Verified — zero external CDNs (100% air-gap compatible), zero translucency, zero clipping |
 | Loopback API Bridge (`127.0.0.1` only, per-launch 32-byte `X-Freefall-UI-Token` CSRF protection, RAM-only session key vault, cursor-based SSE streaming) | `ui_server.py` | Verified — CSRF `401`, SSE 36-event demo, Drive `live_confirm` pipe tested |
 | **Vertex AI Plug-In Wiring** (`vertex:gemini-2.5-flash` / `VERTEX_AI_API_KEY` + `VERTEX_AI_BASE_URL` mapped cleanly onto Freefall's `GeminiProvider`) | `ui_server.py` (`_effective_env`, `_normalize_provider_spec`) | Verified — ready to plug `VERTEX_AI_API_KEY` |
 | **Azure Speech STT + Neural TTS Plug-In** (`AZURE_SPEECH_KEY` + `AZURE_SPEECH_REGION` via pure `httpx`, zero extra SDKs) + automatic Windows offline `System.Speech` fallback | `ui_server.py` (`_transcribe_azure_stt`, `_synthesize_azure_tts`, `_transcribe_windows_offline`, `_synthesize_windows_offline`) | Verified — local `sounddevice` 16 kHz capture + offline STT/TTS verified; Azure REST endpoints wired |
@@ -31,10 +32,10 @@ freefall/
 ├── desktop_app.py                # Native WebView2 window launcher (runs embedded ui_server on daemon thread)
 ├── ui_server.py                  # Authenticated 127.0.0.1 Starlette bridge (SSE, Mic, STT, TTS, Vertex, Safety)
 ├── ui/
-│   ├── index.html                # Self-contained dark authentic Freefall UI (zero CDN dependencies)
-│   ├── freefall.ico              # Multi-resolution (16..256px) Windows app icon
-│   └── freefall-icon.png         # 256px source icon tile
-├── setup-desktop.cmd             # One-click fresh-PC installer (.venv + voice + pywebview + .lnk shortcut)
+│   ├── index.html                # Self-contained opaque Tata Steel Blue Aura UI (zero CDN dependencies)
+│   ├── aura.ico                  # Multi-resolution (16..256px) Tata Steel Blue Aura Windows app icon
+│   └── aura-icon.png             # 256px source Aura icon tile
+├── setup-desktop.cmd             # One-click fresh-PC installer (.venv + voice + pywebview + Aura.lnk)
 ├── run-freefall.ps1              # PowerShell CLI wrapper (loads .env into process env only)
 ├── open-freefall-ui.cmd          # Fallback Chrome/Edge --app= launcher
 ├── .env.desktop.example          # Secret-free env template (Vertex AI + Azure Speech + all providers)
@@ -85,7 +86,7 @@ Implemented directly over `httpx` in `ui_server.py` (no `azure-cognitiveservices
 
 1. **Windows Smart App Control / WDAC Blocks Unsigned `.exe` Launchers:**
    - Locally compiled C# / PyInstaller unsigned `.exe` binaries fail with `An Application Control policy has blocked this file`.
-   - **Current Solution:** Launch via officially **PSF-signed** `.venv\Scripts\pythonw.exe` through a Windows `.lnk` shortcut (`Freefall Studio.lnk` created by `setup-desktop.cmd`).
+   - **Current Solution:** Launch via officially **PSF-signed** `.venv\Scripts\pythonw.exe` through a Windows `.lnk` shortcut (`Aura.lnk` created by `setup-desktop.cmd`).
    - **Enterprise Solution:** Compile `clients/windows/packaging/build-msi.ps1` (Rust `freefall-windows` + signed embeddable Python + WiX 5) and sign with the corporate **Authenticode** certificate.
 
 2. **`pythonw.exe` + `uvicorn` Silent Startup Crash:**
@@ -134,8 +135,36 @@ cd freefall
 .\.venv\Scripts\pytest.exe -q tests/test_windows_input.py tests/test_windows_hook.py tests/test_protocol_spec.py
 
 # 4. Launch the desktop app
-Start-Process ".\Freefall Studio.lnk"
+Start-Process ".\Aura.lnk"
 ```
+
+---
+
+## 6B. Aura Brand Identity & Opaque Tata Steel Blue Design System (Preserve in Replication)
+
+Sonnet 5.6 must preserve this exact visual & brand identity on top of the untouched upstream `freefall` engine:
+
+- **Product Name:** **`Aura`** everywhere user-facing (`window_title="Aura"`, `<title>Aura</title>`, header label `Aura`, input placeholder `Ask Aura to do something`, `AppUserModelID="Aura.Desktop.0.3"`, shortcut `Aura.lnk`, icon `ui/aura.ico` + `ui/aura-icon.png`, TTS test `"Aura voice is ready."`, User-Agent `AuraDesktop`).
+- **Engine Layer Untouched:** Internal Python package imports (`src/freefall/`), protocol schema (`protocol/`), and CLI commands (`freefall run`, `freefall serve`, `freefall doctor`) remain named `freefall` so upstream GitHub updates continue to merge with zero conflicts.
+- **100% Solid Opaque Window & Cards (No Transparency / No Frosted Glass):**
+  - `desktop_app.py` explicitly sets `transparent=False`, `background_color="#0B1422"`, and applies Win11 DWM attributes:
+    - `DWMWA_SYSTEMBACKDROP_TYPE (38) = 1` (`DWMSBT_NONE` — disables Mica/Acrylic translucency)
+    - `DWMWA_CAPTION_COLOR (35) = 0x0022140B` (`#0B1422` solid deep steel-navy title bar)
+    - `DWMWA_BORDER_COLOR (34) = 0x00AA5D00` (`#005DAA` crisp Tata Steel Blue window border)
+  - All boxes in `ui/index.html` (`.ask-bar`, `.mode-seg`, `.now-card`, `.voice-strip`, `.confirm-card`, `.modal-bg`, `.modal`, `.raw-log`, `.step-icon`) use **solid opaque hex backgrounds** (zero `rgba` translucent boxes).
+- **Tata Steel Blue Color Tokens (Replaces All Upstream Orange/Coral):**
+  | Token | Hex | Usage |
+  |---|---|---|
+  | `--brand` | `#005DAA` | Primary Tata Steel Blue (active mode tab, `Run` / `Allow` / `Go Live` buttons, recording mic, Aura icon tile, Win11 border) |
+  | `--brand-hover` | `#0070CC` | Hover state for primary blue buttons |
+  | `--brand-light` | `#2B90E8` | Active borders, focus rings, mic ring, live audio meter, working/listening status dot |
+  | `--brand-sky` | `#7EC4FF` | High-contrast icons, checkmarks, halo accent on dark surfaces |
+  | `--brand-fill` | `#0D294B` | Solid opaque blue fill (idle mic button, active voice strip, step check badges) |
+  | `--bg` | `#0B1422` | Solid opaque window background & title bar |
+  | `--surface` | `#122035` | Solid opaque card/box surface (`.ask-bar`, `.now-card`, `.modal`) |
+  | `--surface-2` | `#1A2F4E` | Solid elevated controls (secondary buttons, chips, tags) |
+  | `--surface-recess` | `#08101C` | Solid recessed tracks (mode switcher, raw log, doctor console) |
+  | `--border` / `--border-hi` | `#254066` / `#345B8E` | Crisp steel borders separating opaque boxes cleanly |
 
 ### Recommended Enterprise Replication Backlog (Next Phase for Sonnet 5.6)
 1. **Custom Domain Safety Rules (`src/freefall/safety/gate.py`):** Add always-confirm rules for ERP financial postings (e.g., SAP T-codes), SCADA/MES write controls, and external email recipients.
