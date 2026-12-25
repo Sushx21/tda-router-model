@@ -39,8 +39,9 @@ freefall/
 ├── run-freefall.ps1              # PowerShell CLI wrapper (loads .env into process env only)
 ├── open-freefall-ui.cmd          # Fallback Chrome/Edge --app= launcher
 ├── .env.desktop.example          # Secret-free env template (Vertex AI + Azure Speech + all providers)
-├── Freefall_How_It_Works.pdf     # 6-page technical architecture & quickstart guide
-└── HANDOFF_FOR_SONNET.md         # This handoff specification
+├── Freefall_How_It_Works.pdf             # 6-page technical architecture & quickstart guide
+├── HANDOFF_FOR_SONNET.md                 # This engineering handoff & upstream subsumption spec
+└── ENTERPRISE_SECURITY_AND_ROLLOUT.md    # CISO / VAPT threat model, security controls & fleet laptop rollout playbook
 ```
 
 ---
@@ -171,6 +172,7 @@ Sonnet 5.6 must preserve this exact visual & brand identity on top of the untouc
 2. **Private / Background Mode + UIA (`clients/windows/`):** Compile the Rust `freefall-windows` client with corporate Authenticode signing and WiX 5 MSI (`clients/windows/packaging/build-msi.ps1`) to unlock the **3rd execution mode (`Background` / `--private <app>`)**, where the agent operates inside one bound app without moving the user's cursor.
 3. **Vault / PAM Blackout (`clients/windows/src/winlist.rs`):** Add corporate password/PAM windows (CyberArk, SAP Secure Login) to the frame-blackout list.
 4. **Enterprise Auth & Logging:** Replace API keys with corporate OAuth2 / Entra ID / Vertex ADC token brokers, lock `~/.config/freefall/config.toml` via GPO (`allowed_providers`, `allowed_deciders`), and ship redacted `runs/*.jsonl` logs to corporate SIEM.
+5. **Security & Fleet Operationalisation Playbook:** Follow [`ENTERPRISE_SECURITY_AND_ROLLOUT.md`](ENTERPRISE_SECURITY_AND_ROLLOUT.md) for the complete 12-challenge VAPT threat model, Intune/GPO/WDAC/EDR signing & policy-lock steps, OT/SCADA exclusion rules, and 7-phase corporate laptop rollout plan.
 
 ---
 
