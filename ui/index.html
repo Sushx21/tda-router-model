@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Freefall</title>
+<style>
+  :root {
+    --bg: #14161B;
+    --surface: #1B1E25;
+    --surface-2: #222630;
+    --border: #2B303D;
+    --border-hi: #3B4254;
+    --text: #F3F4F6;
+    --text-dim: #9CA3AF;
+    --text-muted: #6B7280;
+    --coral: #F96332;
+    --coral-soft: rgba(249, 99, 50, 0.16);
+    --amber: #F59E0B;
+    --green: #10B981;
+    --red: #EF4444;
+    --sans: "Segoe UI", -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif;
+    --mono: "Cascadia Code", "Consolas", monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%; background: var(--bg); color: var(--text);
+    font-family: var(--sans); font-size: 13.5px; line-height: 1.4;
+    overflow: hidden; user-select: none;
+  }
+
+  /* Subtle dark scrollbars */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #2F3545; border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: #434B61; }
+
+  .app {
+    display: flex; flex-direction: column; height: 100vh; width: 100%;
+    padding: 16px 18px 14px; gap: 13px; overflow-x: hidden;
+  }
+
+  /* Header */
+  .header { display: flex; align-items: center; justify-content: space-between; }
+  .brand { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 16px; letter-spacing: -0.2px; }
+  .header-right { display: flex; align-items: center; gap: 11px; }
+  .status-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text-dim); font-weight: 500; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+  .dot.amber { background: var(--amber); }
+  .dot.coral { background: var(--coral); box-shadow: 0 0 8px var(--coral); }
+  .dot.red { background: var(--red); box-shadow: 0 0 8px var(--red); }
+
+  .icon-btn {
+    width: 30px; height: 30px; border-radius: 8px; border: 1px solid transparent;
+    background: transparent; color: var(--text-dim); display: grid; place-items: center;
+    cursor: pointer; transition: all 0.14s;
+  }
+  .icon-btn:hover { background: var(--surface-2); border-color: var(--border); color: var(--text); }
+
+  /* Ask / Talk Bar */
+  .ask-bar {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 13px; padding: 7px 9px 7px 8px;
+    transition: border-color 0.15s;
+  }
+  .ask-bar:focus-within { border-color: var(--border-hi); }
+
+  .mic-btn {
+    width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
+    border: 1.5px solid var(--coral); background: var(--coral-soft); color: var(--coral);
+    display: grid; place-items: center; cursor: pointer; transition: all 0.15s;
+  }
+  .mic-btn:hover { background: rgba(249, 99, 50, 0.26); }
+  .mic-btn.recording {
+    background: var(--coral); color: #FFF; border-color: #FF9470;
+    animation: ring 1.15s infinite;
+  }
+  .mic-btn:disabled { opacity: 0.5; cursor: wait; }
+  @keyframes ring {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(249, 99, 50, 0.55); }
+    50% { box-shadow: 0 0 0 8px rgba(249, 99, 50, 0); }
+  }
+
+  .ask-input {
+    flex: 1; background: transparent; border: none; outline: none;
+    color: var(--text); font-family: inherit; font-size: 14px;
+    min-width: 0; user-select: text;
+  }
+  .ask-input::placeholder { color: var(--text-muted); }
+
+  .kbd-btn {
+    background: var(--surface-2); border: 1px solid var(--border);
+    color: var(--text-dim); border-radius: 7px; padding: 5px 10px;
+    font-family: inherit; font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: all 0.14s; white-space: nowrap;
+  }
+  .kbd-btn:hover { border-color: var(--coral); color: var(--text); }
+  .kbd-btn.send { background: var(--coral); border-color: var(--coral); color: #FFF; }
+  .kbd-btn.send:hover { background: #E35426; }
+
+  /* Voice Meter */
+  .voice-strip {
+    display: none; align-items: center; gap: 9px; margin-top: -6px;
+    padding: 6px 11px; border-radius: 9px;
+    background: rgba(249, 99, 50, 0.12); border: 1px solid rgba(249, 99, 50, 0.35);
+    font-size: 12px;
+  }
+  .voice-strip.show { display: flex; }
+  .meter { flex: 1; height: 5px; background: #262B36; border-radius: 3px; overflow: hidden; }
+  .meter-fill { height: 100%; width: 8%; background: var(--coral); transition: width 0.08s linear; }
+
+  /* Mode Switch */
+  .mode-wrap { display: flex; flex-direction: column; gap: 7px; }
+  .mode-seg {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    background: #101216; border: 1px solid var(--border);
+    border-radius: 10px; padding: 3px; gap: 3px;
+  }
+  .mode-btn {
+    padding: 7px 8px; border-radius: 7px; border: none; background: transparent;
+    color: var(--text-dim); font-family: inherit; font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all 0.14s;
+  }
+  .mode-btn:hover { color: var(--text); }
+  .mode-btn.active { background: var(--surface-2); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.4); }
+  .mode-desc { font-size: 12.2px; color: var(--text-dim); padding: 0 2px; }
+
+  .divider { height: 1px; background: var(--border); }
+
+  /* Confirmation Banner */
+  .confirm-card {
+    display: none; align-items: center; justify-content: space-between; gap: 10px;
+    background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.45);
+    border-radius: 11px; padding: 10px 12px;
+  }
+  .confirm-card.show { display: flex; }
+  .confirm-text { font-size: 12.2px; color: #FDE68A; font-family: var(--mono); word-break: break-word; }
+
+  /* Now Section */
+  .now-section { flex: 1; display: flex; flex-direction: column; min-height: 0; gap: 8px; }
+  .section-lbl { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--text-dim); font-weight: 600; }
+
+  .now-card {
+    flex: 1; display: flex; flex-direction: column; min-height: 0;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 13px; padding: 13px 14px; overflow: hidden;
+  }
+  .task-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin-bottom: 12px;
+  }
+  .task-title { font-size: 14.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .task-ctrl { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  .timer { font-family: var(--mono); font-size: 12.5px; color: var(--text-dim); }
+  .stop-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: 99px; border: 1px solid var(--border-hi);
+    background: var(--surface-2); color: var(--text); font-family: inherit;
+    font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .stop-btn:hover { border-color: var(--red); }
+  .stop-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .stop-sq { width: 8px; height: 8px; border-radius: 2px; background: #FB5874; display: inline-block; }
+
+  .steps-list {
+    flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
+    padding-right: 2px; user-select: text;
+  }
+  .step-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .step-left { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+  .step-icon {
+    width: 19px; height: 19px; border-radius: 50%; flex-shrink: 0; margin-top: 1px;
+    display: grid; place-items: center; font-size: 11px; font-weight: 800;
+  }
+  .step-icon.ok { background: var(--coral-soft); color: var(--coral); border: 1px solid rgba(249,99,50,0.4); }
+  .step-icon.warn { background: rgba(245,158,11,0.14); color: var(--amber); border: 1.5px solid var(--amber); }
+  .step-icon.deny { background: rgba(239,68,68,0.16); color: var(--red); border: 1px solid var(--red); }
+  .step-icon.info { background: transparent; color: var(--text-muted); border: 1.5px solid var(--border-hi); }
+  .step-text { font-size: 13.2px; color: var(--text); word-break: break-word; }
+  .step-text.dim { color: var(--text-dim); }
+  .step-time { font-family: var(--mono); font-size: 11.5px; color: var(--text-dim); white-space: nowrap; flex-shrink: 0; }
+
+  .empty-state {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; color: var(--text-dim); gap: 8px; padding: 16px;
+  }
+  .empty-state p { font-size: 12.5px; max-width: 310px; }
+  .quick-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 4px; }
+  .quick-chip {
+    background: var(--surface-2); border: 1px solid var(--border); color: var(--text-dim);
+    border-radius: 99px; padding: 4px 10px; font-size: 11.5px; cursor: pointer;
+  }
+  .quick-chip:hover { border-color: var(--coral); color: var(--text); }
+
+  /* Raw log drawer (hidden unless toggled) */
+  .raw-log {
+    display: none; margin-top: 10px; padding: 8px 10px; border-radius: 8px;
+    background: #0E1014; border: 1px solid var(--border);
+    font-family: var(--mono); font-size: 11px; color: var(--text-dim);
+    max-height: 120px; overflow-y: auto; white-space: pre-wrap; user-select: text;
+  }
+  .raw-log.show { display: block; }
+
+  /* Footer */
+  .footer {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 11.5px; color: var(--text-muted);
+  }
+  .link-btn {
+    background: none; border: none; color: var(--text-dim); font-family: inherit;
+    font-size: 11.5px; cursor: pointer; padding: 0;
+  }
+  .link-btn:hover { color: var(--text); text-decoration: underline; }
+
+  /* Settings Modal */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(7, 8, 12, 0.78);
+    display: none; place-items: center; z-index: 40; padding: 16px;
+  }
+  .modal-bg.open { display: grid; }
+  .modal {
+    width: 100%; max-width: 440px; max-height: 90vh; overflow-y: auto;
+    background: var(--surface); border: 1px solid var(--border-hi);
+    border-radius: 14px; padding: 16px 18px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+  }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .modal-title { font-size: 14.5px; font-weight: 700; }
+  .field { margin-bottom: 10px; }
+  .field label { display: block; font-size: 11.5px; color: var(--text-dim); margin-bottom: 4px; font-weight: 600; }
+  .field select, .field input[type="text"], .field input[type="password"] {
+    width: 100%; background: var(--bg); border: 1px solid var(--border);
+    color: var(--text); border-radius: 8px; padding: 7px 10px; font-family: inherit; font-size: 12.5px; outline: none;
+  }
+  .field select:focus, .field input:focus { border-color: var(--coral); }
+  .key-row { display: flex; gap: 6px; align-items: center; margin-bottom: 7px; }
+  .key-row input { flex: 1; }
+  .tag {
+    font-size: 10.5px; font-weight: 600; padding: 2px 7px; border-radius: 99px;
+    background: var(--surface-2); color: var(--text-dim); border: 1px solid var(--border);
+  }
+  .tag.ok { background: rgba(16,185,129,0.16); color: #6EE7B7; border-color: rgba(16,185,129,0.35); }
+  .doctor-pre {
+    display: none; margin-top: 8px; background: #0E1014; border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px; font-family: var(--mono); font-size: 10.5px;
+    color: var(--text-dim); max-height: 140px; overflow-y: auto; white-space: pre-wrap; user-select: text;
+  }
+  .doctor-pre.show { display: block; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Header -->
+  <header class="header">
+    <div class="brand">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+        <path d="M4 3.5L17.5 8.8C20.8 10.2 21.8 14 20.2 17.2C18.6 20.4 14.7 21.6 11.4 20.1C8.1 18.6 6.8 15 6 11.6L4 3.5Z" fill="#F96332"/>
+        <ellipse cx="13.8" cy="13.5" rx="3.3" ry="2.1" transform="rotate(-32 13.8 13.5)" fill="#FFB399" fill-opacity="0.65"/>
+      </svg>
+      <span>Freefall</span>
+    </div>
+    <div class="header-right">
+      <span class="status-pill"><span id="statusDot" class="dot"></span><span id="statusText">Ready</span></span>
+      <button class="icon-btn" onclick="openSettings()" title="Settings (Models, API Keys, Voice)">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Ask / Talk Input -->
+  <div class="ask-bar">
+    <button id="micBtn" class="mic-btn" onclick="toggleVoice()" title="Click to talk (or Ctrl+Space)">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="19" x2="12" y2="22"/>
+      </svg>
+    </button>
+    <input id="askInput" class="ask-input" type="text" placeholder="Ask Freefall to do something" onkeydown="if(event.key==='Enter') runTask()">
+    <button id="sendBtn" class="kbd-btn send" onclick="runTask()">Run</button>
+  </div>
+
+  <!-- Live Mic Meter -->
+  <div id="voiceStrip" class="voice-strip">
+    <span style="color:#FCA5A5;font-weight:700;">● Listening <span id="voiceSecs">0.0</span>s</span>
+    <div class="meter"><div id="voiceFill" class="meter-fill"></div></div>
+    <button class="kbd-btn" onclick="toggleVoice()">Done</button>
+  </div>
+
+  <!-- Mode Switch -->
+  <div class="mode-wrap">
+    <div class="mode-seg" id="modeSeg">
+      <button class="mode-btn active" data-mode="demo" onclick="setMode('demo')">Demo</button>
+      <button class="mode-btn" data-mode="dry-run" onclick="setMode('dry-run')">Dry-run</button>
+      <button class="mode-btn" data-mode="live" onclick="setMode('live')">Drive</button>
+    </div>
+    <div id="modeDesc" class="mode-desc">Scripted offline demo. No API key needed, clicks nothing.</div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- Live Confirmation Pill -->
+  <div id="confirmCard" class="confirm-card">
+    <div id="confirmText" class="confirm-text">Confirm action?</div>
+    <div style="display:flex;gap:6px;flex-shrink:0;">
+      <button id="confirmAcceptBtn" class="kbd-btn send" onclick="acceptPrompt()">Allow</button>
+      <button class="kbd-btn" onclick="respondPrompt('n')">Cancel</button>
+    </div>
+  </div>
+
+  <!-- Now Card -->
+  <div class="now-section">
+    <div class="section-lbl">
+      <span>Now</span>
+      <span id="modelHint" style="font-weight:500;font-family:var(--mono);font-size:11px;">fake:demo</span>
+    </div>
+
+    <div class="now-card">
+      <div id="emptyState" class="empty-state">
+        <p>Hold your request in mind — click the orange mic to talk, or type what you want Freefall to do.</p>
+        <div class="quick-row">
+          <button class="quick-chip" onclick="quickAsk('hi', 'demo')">Try Demo</button>
+          <button class="quick-chip" onclick="quickAsk('scroll down', null)">Scroll down</button>
+          <button class="quick-chip" onclick="quickAsk('describe what is on my screen', null)">Describe screen</button>
+        </div>
+      </div>
+
+      <div id="activeTaskWrap" style="display:none;flex-direction:column;flex:1;min-height:0;">
+        <div class="task-head">
+          <div id="taskTitle" class="task-title">Task</div>
+          <div class="task-ctrl">
+            <span id="taskTimer" class="timer">0:00</span>
+            <button id="stopBtn" class="stop-btn" onclick="stopTask()" disabled><span class="stop-sq"></span> Stop</button>
+          </div>
+        </div>
+        <div id="stepsList" class="steps-list"></div>
+      </div>
+
+      <pre id="rawLog" class="raw-log"></pre>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <span id="footerInfo">Esc twice stops everything</span>
+    <button class="link-btn" onclick="toggleRawLog()" id="rawLogBtn">Show log</button>
+  </footer>
+</div>
+
+<!-- Settings Modal -->
+<div id="settingsModal" class="modal-bg" onclick="if(event.target===this) closeSettings()">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">Settings</div>
+      <button class="kbd-btn" onclick="closeSettings()">Done</button>
+    </div>
+
+    <div class="field">
+      <label>Planner model (pick or type any <code>vendor:model</code>)</label>
+      <div style="display:flex;gap:6px;">
+        <input id="providerInput" list="providerList" type="text" value="anthropic:claude-haiku-5-5" oninput="syncSettings()" placeholder="vendor:model">
+        <button id="pingBtn" class="kbd-btn" onclick="pingModel()">Ping</button>
+      </div>
+      <datalist id="providerList">
+        <option value="vertex:gemini-2.5-flash">
+        <option value="vertex:gemini-2.5-pro">
+        <option value="anthropic:claude-haiku-5-5">
+        <option value="anthropic:claude-sonnet-4-5">
+        <option value="openai:gpt-6-luna">
+        <option value="openai:gpt-4o">
+        <option value="openrouter:anthropic/claude-haiku-5.5">
+        <option value="gemini:gemini-3.1-flash-lite">
+        <option value="gemini:gemini-2.5-flash">
+        <option value="deepseek:deepseek-flash">
+        <option value="ollama:qwen2.5vl:7b">
+      </datalist>
+    </div>
+
+    <div class="field">
+      <label>Decision model</label>
+      <select id="deciderSel">
+        <option value="local">local (offline, no key)</option>
+        <option value="openai:gpt-6-luna">openai:gpt-6-luna</option>
+        <option value="gemini:gemini-decision-2">gemini:gemini-decision-2</option>
+        <option value="jev:openrouter:typesafe/jev-1.14">jev:openrouter:typesafe/jev-1.14</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Voice (speech-to-text &amp; spoken replies)</label>
+      <select id="sttSel">
+        <option value="auto">Auto (Azure Speech / STT key, else Windows Offline)</option>
+        <option value="azure">Azure Speech STT (uses AZURE_SPEECH_KEY)</option>
+        <option value="windows-offline">Windows Offline Speech (no key, local)</option>
+        <option value="openai:gpt-4o-mini-transcribe">OpenAI (gpt-4o-mini-transcribe)</option>
+        <option value="gemini:gemini-2.5-flash">Google Gemini / Vertex AI</option>
+        <option value="deepseek:asr">DeepSeek ASR</option>
+        <option value="whisper-local">whisper-local (127.0.0.1)</option>
+      </select>
+      <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:7px;">
+        <label style="display:inline-flex;align-items:center;gap:5px;font-weight:500;cursor:pointer;margin:0;">
+          <input id="autoRunVoice" type="checkbox"> Auto-run after Talk
+        </label>
+        <label style="display:inline-flex;align-items:center;gap:5px;font-weight:500;cursor:pointer;margin:0;">
+          <input id="speakReplies" type="checkbox"> Speak replies (Azure TTS / Offline)
+        </label>
+      </div>
+    </div>
+
+    <div class="field" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
+      <label>Vertex AI &amp; Azure Speech Region (optional overrides)</label>
+      <div class="key-row">
+        <span style="width:78px;font-size:11.5px;font-weight:600;">Azure Reg</span>
+        <input id="k_AZURE_SPEECH_REGION" type="text" placeholder="centralindia / eastus">
+        <button class="kbd-btn" onclick="saveKey('AZURE_SPEECH_REGION')">Set</button>
+      </div>
+      <div class="key-row">
+        <span style="width:78px;font-size:11.5px;font-weight:600;">Vertex URL</span>
+        <input id="k_VERTEX_AI_BASE_URL" type="text" placeholder="https://aiplatform.googleapis.com/v1/publishers/google">
+        <button class="kbd-btn" onclick="saveKey('VERTEX_AI_BASE_URL')">Set</button>
+      </div>
+    </div>
+
+    <div class="field" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
+      <label>API keys (kept in RAM for this session only)</label>
+      <div id="keyList"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:6px;flex-wrap:wrap;">
+        <button class="kbd-btn" onclick="clearKeys()">Clear keys</button>
+        <button class="kbd-btn" onclick="testTts()">Test TTS</button>
+        <button class="kbd-btn" onclick="runDoctor()">Doctor</button>
+      </div>
+      <pre id="doctorPre" class="doctor-pre"></pre>
+    </div>
+  </div>
+</div>
+
+<script>
+/*__FREEFALL_BOOTSTRAP__*/
+const BOOT = window.__FREEFALL_UI__ || { connected: false, token: "", version: "0.3.1" };
+
+const MODE_DESC = {
+  demo: "Scripted offline demo. No API key needed, clicks nothing.",
+  "dry-run": "Plans every click and key on your screen and posts nothing.",
+  live: "Uses your real mouse and keyboard. Esc twice stops everything.",
+};
+
+let state = {
+  connected: Boolean(BOOT.connected),
+  mode: "demo",
+  keys: {},
+  activeRunId: null,
+  es: null,
+  timerInt: null,
+  startedAt: 0,
+  recording: false,
+  voicePoll: null,
+  pendingAcceptValue: "y",
+};
+
+function hdr(extra = {}) {
+  return Object.assign({ "X-Freefall-UI-Token": BOOT.token }, extra);
+}
+
+function setStatus(label, dotCls = "") {
+  document.getElementById("statusText").textContent = label;
+  document.getElementById("statusDot").className = "dot" + (dotCls ? " " + dotCls : "");
+}
+
+function currentProvider() {
+  if (state.mode === "demo") return "fake:demo";
+  return document.getElementById("providerInput").value.trim() || "fake:demo";
+}
+
+function syncSettings() {
+  document.getElementById("modelHint").textContent = currentProvider();
+}
+
+function setMode(mode) {
+  state.mode = mode;
+  document.querySelectorAll("#modeSeg .mode-btn").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
+  document.getElementById("modeDesc").textContent = MODE_DESC[mode];
+  syncSettings();
+}
+
+function quickAsk(text, forceMode) {
+  if (forceMode) setMode(forceMode);
+  document.getElementById("askInput").value = text;
+  runTask();
+}
+
+function addStep(text, kind = "ok", timeStr = "") {
+  const list = document.getElementById("stepsList");
+  const row = document.createElement("div");
+  row.className = "step-row";
+  const sym = kind === "ok" ? "✓" : kind === "warn" ? "!" : kind === "deny" ? "✕" : "•";
+  row.innerHTML = `
+    <div class="step-left">
+      <span class="step-icon ${kind}">${sym}</span>
+      <span class="step-text ${kind === "info" ? "dim" : ""}"></span>
+    </div>
+    <span class="step-time">${timeStr}</span>
+  `;
+  row.querySelector(".step-text").textContent = text;
+  list.appendChild(row);
+  list.scrollTop = list.scrollHeight;
+}
+
+function appendRaw(line) {
+  const pre = document.getElementById("rawLog");
+  pre.textContent += (pre.textContent ? "\n" : "") + line;
+  pre.scrollTop = pre.scrollHeight;
+}
+
+function toggleRawLog() {
+  const pre = document.getElementById("rawLog");
+  const on = pre.classList.toggle("show");
+  document.getElementById("rawLogBtn").textContent = on ? "Hide log" : "Show log";
+}
+
+function startTaskCard(title) {
+  document.getElementById("emptyState").style.display = "none";
+  document.getElementById("activeTaskWrap").style.display = "flex";
+  document.getElementById("taskTitle").textContent = title;
+  document.getElementById("stepsList").innerHTML = "";
+  document.getElementById("rawLog").textContent = "";
+  document.getElementById("confirmCard").classList.remove("show");
+  state.startedAt = Date.now();
+  clearInterval(state.timerInt);
+  document.getElementById("taskTimer").textContent = "0:00";
+  state.timerInt = setInterval(() => {
+    const s = Math.floor((Date.now() - state.startedAt) / 1000);
+    document.getElementById("taskTimer").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  }, 500);
+}
+
+let activeAudio = null;
+
+async function speakText(text) {
+  if (!state.connected || !text) return;
+  try {
+    if (activeAudio) {
+      activeAudio.pause();
+      activeAudio = null;
+    }
+    const res = await fetch("/api/tts", {
+      method: "POST",
+      headers: hdr({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ text, backend: "auto" }),
+    });
+    if (!res.ok) return;
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const audio = new Audio(url);
+    activeAudio = audio;
+    audio.onended = () => URL.revokeObjectURL(url);
+    audio.play().catch(() => {});
+  } catch (e) {}
+}
+
+async function testTts() {
+  const pre = document.getElementById("doctorPre");
+  pre.classList.add("show");
+  pre.textContent = "Testing speech synthesis...";
+  const res = await fetch("/api/tts", {
+    method: "POST",
+    headers: hdr({ "Content-Type": "application/json" }),
+    body: JSON.stringify({ text: "Freefall voice is ready.", backend: "auto" }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    pre.textContent = "TTS error: " + (err.error || res.statusText);
+    return;
+  }
+  const backend = res.headers.get("X-TTS-Backend") || "tts";
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const audio = new Audio(url);
+  audio.onended = () => URL.revokeObjectURL(url);
+  audio.play().catch(() => {});
+  pre.textContent = `TTS OK (${backend}, ${Math.round(blob.size / 1024)} KB audio played)`;
+}
+
+function parseLineToStep(line) {
+  const t = ((Date.now() - state.startedAt) / 1000).toFixed(1) + " s";
+  let m;
+  if ((m = line.match(/cmd \d+\.\d+\s+say\s+"(.+)"/))) {
+    addStep(m[1], "ok", t);
+    if (document.getElementById("speakReplies")?.checked) speakText(m[1]);
+  } else if ((m = line.match(/cmd \d+\.\d+\s+done\s+"(.+)"/))) {
+    addStep("Done: " + m[1], "ok", t);
+  } else if ((m = line.match(/cmd \d+\.\d+\s+(.+)/))) {
+    addStep(m[1].trim(), "ok", t);
+  } else if (/gate:\s*deny/i.test(line)) {
+    const why = (line.match(/\[([^\]]+)\]/) || [])[1] || "blocked by safety rule";
+    addStep("Blocked: " + why, "deny", t);
+  } else if (/gate:\s*confirm/i.test(line)) {
+    const why = (line.match(/\[([^\]]+)\](?!.*obs=)/) || line.match(/risk=[0-9.]+\s+\([^)]+\)\s+\[([^\]]+)\]/) || [])[1] || "requires confirmation";
+    addStep("Safety check: " + why, "warn", t);
+  } else if ((m = line.match(/result:\s*(.+)/))) {
+    addStep(m[1].trim(), "info", t);
+  } else if (/^refusing --live:|no API key|HTTP \d{3}|ProviderError|error:/i.test(line.trim())) {
+    addStep(line.trim(), "warn", t);
+  }
+}
+
+async function runTask() {
+  const text = document.getElementById("askInput").value.trim();
+  if (!text) return;
+  if (!state.connected) {
+    startTaskCard(text);
+    addStep("Launch via the Freefall Studio shortcut to run tasks.", "warn");
+    return;
+  }
+
+  const provider = currentProvider();
+  const decider = state.mode === "demo" ? "local" : document.getElementById("deciderSel").value;
+  startTaskCard(text);
+  document.getElementById("stopBtn").disabled = false;
+  document.getElementById("sendBtn").disabled = true;
+  setStatus("Working", "coral");
+
+  try {
+    const res = await fetch("/api/run", {
+      method: "POST",
+      headers: hdr({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ mode: state.mode, provider, decider, text }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      addStep(data.error || "Could not start task", "deny");
+      finishTask("Error", "red");
+      return;
+    }
+    state.activeRunId = data.run_id;
+    const es = new EventSource(`/api/run/${data.run_id}/stream?token=${encodeURIComponent(BOOT.token)}`);
+    state.es = es;
+    es.onmessage = ev => {
+      const msg = JSON.parse(ev.data);
+      if (msg.type === "line") {
+        appendRaw(msg.text);
+        parseLineToStep(msg.text);
+      } else if (msg.type === "prompt") {
+        appendRaw(msg.text);
+        state.pendingAcceptValue = msg.accept_value || "y";
+        document.getElementById("confirmText").textContent = msg.text;
+        document.getElementById("confirmAcceptBtn").textContent = msg.accept_label || "Allow";
+        document.getElementById("confirmCard").classList.add("show");
+        setStatus("Waiting for you", "amber");
+      } else if (msg.type === "done") {
+        es.close();
+        state.es = null;
+        state.activeRunId = null;
+        document.getElementById("confirmCard").classList.remove("show");
+        finishTask(msg.returncode === 0 ? "Done" : "Stopped", msg.returncode === 0 ? "" : "amber");
+      }
+    };
+    es.onerror = () => {
+      es.close();
+      state.es = null;
+      state.activeRunId = null;
+      finishTask("Ready", "");
+    };
+  } catch (err) {
+    addStep("Request failed: " + err.message, "deny");
+    finishTask("Error", "red");
+  }
+}
+
+function finishTask(label, dotCls) {
+  clearInterval(state.timerInt);
+  document.getElementById("stopBtn").disabled = true;
+  document.getElementById("sendBtn").disabled = false;
+  setStatus(label, dotCls);
+}
+
+function acceptPrompt() {
+  respondPrompt(state.pendingAcceptValue || "y");
+}
+
+async function respondPrompt(ans) {
+  if (!state.activeRunId) return;
+  document.getElementById("confirmCard").classList.remove("show");
+  setStatus("Working", "coral");
+  await fetch(`/api/run/${state.activeRunId}/respond`, {
+    method: "POST",
+    headers: hdr({ "Content-Type": "application/json" }),
+    body: JSON.stringify({ answer: ans }),
+  });
+}
+
+async function stopTask() {
+  if (!state.activeRunId) return;
+  await fetch(`/api/run/${state.activeRunId}/stop`, { method: "POST", headers: hdr() });
+  finishTask("Stopped", "amber");
+}
+
+// ==================== LOCAL MICROPHONE (sounddevice + Freefall STT / Windows Offline) ====================
+async function toggleVoice() {
+  if (!state.connected) return;
+  const btn = document.getElementById("micBtn");
+  const strip = document.getElementById("voiceStrip");
+
+  if (!state.recording) {
+    const res = await fetch("/api/voice/start", { method: "POST", headers: hdr() });
+    const data = await res.json();
+    if (!res.ok) {
+      startTaskCard("Voice");
+      addStep(data.error || "Microphone unavailable", "deny");
+      clearInterval(state.timerInt);
+      return;
+    }
+    state.recording = true;
+    btn.classList.add("recording");
+    strip.classList.add("show");
+    setStatus("Listening", "coral");
+    state.voicePoll = setInterval(async () => {
+      try {
+        const r = await fetch("/api/voice/level", { headers: hdr() });
+        if (!r.ok) return;
+        const lv = await r.json();
+        document.getElementById("voiceSecs").textContent = Number(lv.elapsed || 0).toFixed(1);
+        document.getElementById("voiceFill").style.width = Math.max(8, Math.round((lv.level || 0) * 100)) + "%";
+      } catch (e) {}
+    }, 110);
+    return;
+  }
+
+  state.recording = false;
+  clearInterval(state.voicePoll);
+  state.voicePoll = null;
+  btn.classList.remove("recording");
+  btn.disabled = true;
+  strip.classList.remove("show");
+  setStatus("Transcribing...", "amber");
+
+  try {
+    const stt = document.getElementById("sttSel").value;
+    const res = await fetch("/api/voice/stop", {
+      method: "POST",
+      headers: hdr({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ stt }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      startTaskCard("Voice error");
+      addStep(data.error || "Transcription failed", "deny");
+      clearInterval(state.timerInt);
+      setStatus("Ready");
+    } else if (!data.text) {
+      setStatus("Didn't catch that", "amber");
+    } else {
+      document.getElementById("askInput").value = data.text;
+      document.getElementById("askInput").focus();
+      setStatus("Ready");
+      if (document.getElementById("autoRunVoice").checked) {
+        runTask();
+      }
+    }
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// Ctrl+Space shortcut inside window toggles mic
+document.addEventListener("keydown", ev => {
+  if (ev.ctrlKey && ev.code === "Space") {
+    ev.preventDefault();
+    toggleVoice();
+  }
+});
+
+// ==================== SETTINGS & KEYS ====================
+const KEY_FIELDS = [
+  { vendor: "vertex", env: "VERTEX_AI_API_KEY", label: "Vertex AI" },
+  { vendor: "azure_speech", env: "AZURE_SPEECH_KEY", label: "Azure Speech" },
+  { vendor: "anthropic", env: "ANTHROPIC_API_KEY", label: "Anthropic" },
+  { vendor: "openai", env: "OPENAI_API_KEY", label: "OpenAI" },
+  { vendor: "gemini", env: "GEMINI_API_KEY", label: "Gemini" },
+  { vendor: "openrouter", env: "OPENROUTER_API_KEY", label: "OpenRouter" },
+];
+
+function renderKeys() {
+  document.getElementById("keyList").innerHTML = KEY_FIELDS.map(f => {
+    const ok = state.keys[f.vendor]?.present;
+    return `
+      <div class="key-row">
+        <span style="width:78px;font-size:11.5px;font-weight:600;">${f.label}</span>
+        <span class="tag ${ok ? "ok" : ""}" style="width:44px;text-align:center;">${ok ? "Set" : "—"}</span>
+        <input id="k_${f.env}" type="password" placeholder="${f.env}" autocomplete="off">
+        <button class="kbd-btn" onclick="saveKey('${f.env}')">Save</button>
+      </div>`;
+  }).join("");
+  const azReg = document.getElementById("k_AZURE_SPEECH_REGION");
+  if (azReg && !azReg.value && state.keys.azure_speech?.region) azReg.placeholder = state.keys.azure_speech.region;
+  const vxUrl = document.getElementById("k_VERTEX_AI_BASE_URL");
+  if (vxUrl && !vxUrl.value && state.keys.vertex?.base_url) vxUrl.placeholder = state.keys.vertex.base_url;
+}
+
+function openSettings() {
+  renderKeys();
+  document.getElementById("settingsModal").classList.add("open");
+}
+
+function closeSettings() {
+  document.getElementById("settingsModal").classList.remove("open");
+}
+
+async function saveKey(envVar) {
+  const inp = document.getElementById("k_" + envVar);
+  const res = await fetch("/api/keys", {
+    method: "POST",
+    headers: hdr({ "Content-Type": "application/json" }),
+    body: JSON.stringify({ env_var: envVar, value: inp.value }),
+  });
+  if (res.ok) {
+    inp.value = "";
+    state.keys = (await res.json()).keys;
+    renderKeys();
+  }
+}
+
+async function clearKeys() {
+  const res = await fetch("/api/keys", {
+    method: "POST",
+    headers: hdr({ "Content-Type": "application/json" }),
+    body: JSON.stringify({ clear: true }),
+  });
+  if (res.ok) {
+    state.keys = (await res.json()).keys;
+    renderKeys();
+  }
+}
+
+async function pingModel() {
+  const spec = document.getElementById("providerInput").value.trim();
+  if (!spec) return;
+  const pre = document.getElementById("doctorPre");
+  const btn = document.getElementById("pingBtn");
+  pre.classList.add("show");
+  pre.textContent = `Pinging ${spec}...`;
+  btn.disabled = true;
+  try {
+    const res = await fetch("/api/ping", {
+      method: "POST",
+      headers: hdr({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ provider: spec }),
+    });
+    const data = await res.json();
+    pre.textContent = data.output || data.error || "Done.";
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function runDoctor() {
+  const pre = document.getElementById("doctorPre");
+  pre.classList.add("show");
+  pre.textContent = "Running freefall doctor...";
+  const res = await fetch("/api/doctor", { headers: hdr() });
+  const data = await res.json();
+  pre.textContent = data.output || "No output.";
+}
+
+async function init() {
+  if (!state.connected) {
+    setStatus("Offline", "amber");
+    return;
+  }
+  try {
+    const res = await fetch("/api/status", { headers: hdr() });
+    const st = await res.json();
+    state.keys = st.keys || {};
+    // Auto-pick a provider whose key is present when switching out of Demo
+    if (state.keys.vertex?.present) document.getElementById("providerInput").value = "vertex:gemini-2.5-flash";
+    else if (state.keys.anthropic?.present) document.getElementById("providerInput").value = "anthropic:claude-haiku-5-5";
+    else if (state.keys.openai?.present) document.getElementById("providerInput").value = "openai:gpt-6-luna";
+    else if (state.keys.openrouter?.present) document.getElementById("providerInput").value = "openrouter:anthropic/claude-haiku-5.5";
+    else if (state.keys.gemini?.present) document.getElementById("providerInput").value = "gemini:gemini-3.1-flash-lite";
+    setStatus("Ready");
+    syncSettings();
+  } catch (e) {
+    setStatus("Disconnected", "red");
+  }
+}
+
+init();
+</script>
+</body>
+</html>
