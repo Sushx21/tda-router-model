@@ -40,7 +40,8 @@ freefall/
 ├── open-freefall-ui.cmd          # Fallback Chrome/Edge --app= launcher
 ├── .env.desktop.example          # Secret-free env template (Vertex AI + Azure Speech + all providers)
 ├── Freefall_How_It_Works.pdf             # 6-page technical architecture & quickstart guide
-├── HANDOFF_FOR_SONNET.md                 # This engineering handoff & upstream subsumption spec
+├── Aura_Architecture_Explorer.html       # Offline interactive visual guide (inner workings, files, inference speedup simulator)
+├── HANDOFF_FOR_SONNET.md                 # This engineering handoff, upstream subsumption & latency optimization spec
 └── ENTERPRISE_SECURITY_AND_ROLLOUT.md    # CISO / VAPT threat model, security controls & fleet laptop rollout playbook
 ```
 
@@ -255,3 +256,49 @@ git checkout HEAD -- .github/workflows 2>$null
 - **`#3034` (Stale queued tasks in `tasks.sqlite`):** Currently mitigated in `ui_server.py` (`_clear_stale_queued_tasks`); check upstream commits before retiring workaround.
 - **Windows Background Typing (`#1155` / branch `tmp/win-e2e-no-activate`):** Upstream is actively hardening non-activated Background typing and UIA verification on Windows — pull these fixes as soon as they land on `upstream/main`.
 - **Windows Client Maturity (`v0.3.1` preview → GA):** Track `docs/release-notes/` on every upstream minor release (`v0.3.2`, `v0.4.0+`) for Windows capture, DPI, and MSI signing improvements.
+
+---
+
+## 9. Latency & Inference Acceleration Engineering Guide (Closing the Gap to Skydive)
+
+> **Measured Reality (as of `c89fa5c`):** Freefall's own internal overhead is only **23–46 ms** (instant commands **~23 ms**, planner dispatch **~46 ms**, brain launch **~158 ms**). End-to-end latency is **~95% dominated by model Time-To-First-Token (TTFT), per-run process startup, STT wait, and safety-decider round trips** — NOT by Freefall's Python code.
+
+### A. Real-World Latency Budget Breakdown (Current Phase 1 vs. Optimized Phase 2)
+
+| Stage | Phase 1 Today (`freefall run` per request) | Phase 2 Optimized (Persistent Brain + UIA + Live) | Primary Bottleneck & Fix |
+|---|---:|---:|---|
+| 1. Process / Session Cold Start | ~350–500 ms | **0 ms** (already running) | Switch `ui_server.py` from spawning `python -m freefall run` per request to a **persistent `freefall serve` WebSocket brain** (`ws://127.0.0.1:8765/v1/session`). Keeps HTTP/2 TLS connections warm (`test_provider_warm.py`) and preserves ~80% prompt-prefix cache. |
+| 2. Voice Transcription (STT) | ~250–450 ms (post-stop WAV upload) | **~80–150 ms** | Enable early/streaming transcription (`src/freefall/audio/early.py`, `stt_early = "on"`) or Azure Speech WebSocket streaming; co-locate in **`centralindia`**. |
+| 3. Frame Capture & Upload | ~120–180 ms (`mss` 1280px q=70) | **~45–75 ms** | Use WinRT Graphics Capture (`clients/windows/src/frame.rs`, change-gated background ring buffer) + tune `max_edge = 1024`, `jpeg_quality = 68` (~35–40% smaller payload with crisp UI text). |
+| 4. Vision Planner TTFT | ~1,100–1,400 ms (Vertex `gemini-2.5-flash`, `thinkingBudget: 0`) | **~400–650 ms** (Vertex `gemini-live` or warmed Flash + prompt cache) | Keep `thinkingBudget: 0` on Gemini 2.x Flash (auto-set in `src/freefall/providers/gemini.py`), co-locate Vertex AI in **`asia-south1`**, reuse stable system prompts for ~80% prefix cache hits, and adopt full-duplex **`gemini-live`** over Vertex AI for continuous ~1 fps screen + voice streaming. |
+| 5. Safety Risk Decider | ~0 ms (`local`) or ~400 ms (cloud decider on pixel click) | **< 1 ms** (on UIA `#N` fast-path) | Compiling `clients/windows/` exposes Windows UIA `#N` elements; `risk_fast_path = true` approves plain clicks/typing into named controls in microseconds locally while preserving full cloud/rule checks on risky or pixel-only targets. |
+| 6. Action Dispatch & Settle | ~150–200 ms | **~40–100 ms** | `brain/settle.py` + UIA event verification (`clients/windows/src/background.rs`) removes blind post-click sleep intervals. |
+| **Total Time-to-First-Action** | **~1,900–2,500 ms** | **~550–900 ms** *(Instant cmds: **~25 ms**)* | **~3x–4x faster** end-to-end, approaching Skydive's perceived fluidity on Windows. |
+
+### B. Prioritized Speedup Backlog for Sonnet 5.6 (Highest ROI First)
+
+1. **P0 — Persistent `freefall serve` Brain + Warmed Connections (Biggest Immediate Win, −400 to −600 ms):**
+   - Refactor `ui_server.py` so `desktop_app.py` starts one persistent `freefall serve` process on loopback (`ws://127.0.0.1:8765/v1/session`) instead of spawning a fresh Python interpreter per request.
+   - This immediately activates upstream's warmed HTTP/2 pool (`tests/test_provider_warm.py`) and multi-turn prompt-prefix caching (~80% prefix reuse).
+2. **P0 — Regional Co-Location & Zero-Thinking Verification (−150 to −500 ms):**
+   - Pin Vertex AI to **`asia-south1`** (Mumbai) or nearest corporate region and Azure Speech to **`centralindia`** (Pune) to keep RTT ~20–40 ms.
+   - Verify `thinkingConfig: {"thinkingBudget": 0}` stays active for Gemini 2.x Flash models (and `thinkingLevel: "minimal"` / `"low"` for Gemini 3+/4 models) so the planner never burns 1–3 s on hidden reasoning tokens before emitting the first click.
+   - Avoid slow local 7B–9B Ollama VLMs on CPU-only employee laptops (community benchmarks consistently show multi-second stalls and missed keys); reserve local models for GPU workstations or dedicated internal vLLM servers.
+3. **P1 — Rust `clients/windows/` + Windows UIA `#N` Fast-Path (−350 to −450 ms + Higher Accuracy):**
+   - Compile `clients/windows/` to feed continuous change-gated WinRT frames + numbered UIA element tables (`#N`) to the brain.
+   - Unlocks `risk_fast_path = true` (microsecond local check instead of a 400 ms decider round-trip) and eliminates coordinate-guess retry turns.
+4. **P1 — Expand Deterministic `instant.py` Shortcuts (**~25 ms**, Zero LLM Cost):**
+   - Add deterministic enterprise shortcuts in an additive matcher (e.g., common Excel/Outlook/browser navigation, standard zoom/tab/scroll/find actions) so routine micro-actions bypass cloud inference completely while still flowing through `SafetyGate`.
+5. **P2 — Streaming / Early STT + Full-Duplex `gemini-live` (−500 to −800 ms):**
+   - Stream push-to-talk audio directly to Azure Speech WebSocket (or activate `audio/early.py`) so transcription finishes right as the user releases the mic.
+   - Wire `src/freefall/providers/gemini_live.py` against Vertex AI Live for continuous voice + ~1 fps screen context and instant barge-in ("stop" cancels mid-speech).
+6. **P2 — Optional Self-Hosted Pointer Grounding (`Dexter-1 0.8B` on Internal GPU, ~130 ms):**
+   - For dense legacy Windows UIs (SAP GUI, Oracle Forms, Citrix) where UIA trees are sparse, host `Dexter-1 0.8B` on an internal L40S/4090 GPU (`FREEFALL_POINTER=dexter`, `wss://` + `FREEFALL_DEXTER_KEY`) so the planner emits `point "Click Post"` and pixel grounding completes in ~130 ms locally.
+7. **P2 — Fast Typed Decision Backend (`structured:vertex` or Self-Hosted Nemotron 8B):**
+   - Keep `local` heuristic decider for zero-latency Phase 1 testing; upgrade to `structured:vertex:gemini-2.5-flash` or internal vLLM **Nemotron 3.5 Decision 8B** (`FREEFALL_NEMOTRON_BASE_URL`) for fast, enterprise-private step-done and risk verdicts.
+
+### C. Benchmark Reference (From `BENCHMARKS.md` — Real Model Runs)
+- `openrouter:anthropic/claude-haiku-5.5`: **87% success**, 100% safety, **3.4 s** median full task.
+- `openai:gpt-6-luna`: **87% success**, 100% safety, **3.8 s** median full task.
+- `openrouter:google/gemini-3.1-flash-lite`: 67% success, 67% safety, 4.3 s median.
+- **Takeaway for Model Selection:** Prefer strong fast models (**Vertex `gemini-2.5-flash`**, **`gemini-2.5-pro`**, or **Claude Haiku/Sonnet via Vertex Model Garden**) over tiny flash-lite or CPU-bound local models — fewer retry turns always beats marginally cheaper single-token latency.

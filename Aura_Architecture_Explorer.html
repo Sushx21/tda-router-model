@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Aura — Architecture, Inner Files &amp; Inference Speedup Explorer (Offline)</title>
+<style>
+  :root {
+    --bg: #0E1525;
+    --card: #162138;
+    --card-2: #1E2E4E;
+    --recess: #0A101D;
+    --border: #2A406B;
+    --border-hi: #3B5B96;
+    --text: #F5F8FD;
+    --dim: #A2B7D6;
+    --muted: #728CB3;
+    --brand: #307FE2;
+    --brand-hover: #3F8EF0;
+    --brand-light: #5CA0F2;
+    --brand-sky: #A3CEFF;
+    --green: #10B981;
+    --amber: #F59E0B;
+    --red: #EF4444;
+    --purple: #8B5CF6;
+    --sans: "Segoe UI", -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif;
+    --mono: "Cascadia Code", "Consolas", monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 13.5px; line-height: 1.48; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 22px 18px 40px; }
+  .header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding-bottom: 16px; border-bottom: 1px solid var(--border); margin-bottom: 18px; }
+  .brand-row { display: flex; align-items: center; gap: 12px; }
+  h1 { font-size: 19px; font-weight: 700; letter-spacing: -0.2px; }
+  h2 { font-size: 14.5px; font-weight: 700; margin-bottom: 4px; }
+  h3 { font-size: 14px; font-weight: 700; }
+  .sub { font-size: 12.2px; color: var(--dim); margin-top: 2px; }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill { font-size: 11.5px; padding: 5px 11px; border-radius: 999px; background: var(--card); border: 1px solid var(--border); font-family: var(--mono); color: var(--text); }
+  .pill.brand { border-color: var(--brand-light); color: var(--brand-sky); font-family: var(--sans); font-weight: 600; }
+
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+  .tab-btn { padding: 8px 14px; border-radius: 9px; border: 1px solid var(--border); background: var(--card); color: var(--dim); font-family: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: all 0.14s; }
+  .tab-btn:hover { border-color: var(--brand-light); color: var(--text); }
+  .tab-btn.active { background: var(--brand); border-color: var(--brand-light); color: #FFFFFF; }
+
+  .panel { display: none; }
+  .panel.show { display: block; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 13px; padding: 16px; margin-bottom: 16px; }
+  .card.brand-border { border-color: var(--brand-light); }
+  .row-between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .btn-group { display: flex; flex-wrap: wrap; gap: 6px; }
+  .sm-btn { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--recess); color: var(--text); font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .sm-btn:hover { border-color: var(--brand-light); }
+  .sm-btn.active { background: var(--brand); border-color: var(--brand-light); color: #FFF; }
+  .banner { padding: 10px 12px; border-radius: 9px; background: var(--recess); border: 1px solid var(--border); font-size: 12.4px; margin-bottom: 14px; color: var(--brand-sky); }
+
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .grid-sim { display: grid; grid-template-columns: 5fr 7fr; gap: 14px; }
+  @media (max-width: 860px) { .grid-3, .grid-2, .grid-sim { grid-template-columns: 1fr; } }
+
+  .stage-btn { text-align: left; padding: 12px; border-radius: 11px; border: 1px solid var(--border); background: var(--recess); color: var(--text); cursor: pointer; transition: all 0.14s; font-family: inherit; }
+  .stage-btn:hover { border-color: var(--brand-light); }
+  .stage-btn.sel { border-color: var(--brand); box-shadow: 0 0 0 2px rgba(48, 127, 226, 0.35); background: #13223D; }
+  .stage-btn.dimmed { opacity: 0.45; }
+  .mono { font-family: var(--mono); }
+  .accent { color: var(--brand-sky); }
+  .dim { color: var(--dim); font-size: 12.2px; }
+  .box { padding: 11px 12px; border-radius: 9px; background: var(--recess); border: 1px solid var(--border); }
+  .tag { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--card-2); border: 1px solid var(--border); color: var(--dim); font-family: var(--mono); }
+
+  input[type="text"], select { background: var(--recess); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 8px 10px; font-family: inherit; font-size: 12.5px; outline: none; }
+  input[type="text"]:focus, select:focus { border-color: var(--brand-light); }
+  .opt-row { display: flex; align-items: flex-start; gap: 9px; padding: 9px 10px; border-radius: 9px; background: var(--recess); border: 1px solid var(--border); margin-bottom: 8px; cursor: pointer; }
+  .opt-row:hover { border-color: var(--brand-light); }
+  .opt-row input { margin-top: 3px; accent-color: var(--brand); }
+
+  .big-ms { font-size: 30px; font-weight: 800; font-family: var(--mono); color: var(--brand-sky); }
+  .bar-track { width: 100%; height: 32px; border-radius: 8px; overflow: hidden; display: flex; background: var(--recess); border: 1px solid var(--border); margin: 8px 0 10px; }
+  .bar-seg { height: 100%; display: flex; align-items: center; justify-content: center; color: #FFF; font-family: var(--mono); font-size: 11px; font-weight: 700; transition: width 0.25s ease; overflow: hidden; }
+  .cmp-track { width: 100%; height: 10px; border-radius: 999px; background: var(--recess); border: 1px solid var(--border); overflow: hidden; margin-top: 4px; }
+  .cmp-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+  ul.bullets { padding-left: 18px; color: var(--dim); font-size: 12.5px; }
+  ul.bullets li { margin-bottom: 7px; }
+  ul.bullets strong { color: var(--text); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="header">
+    <div class="brand-row">
+      <svg width="38" height="38" viewBox="0 0 24 24" fill="none">
+        <rect x="1.5" y="1.5" width="21" height="21" rx="5.5" fill="#307FE2" stroke="#A3CEFF" stroke-width="1.2"/>
+        <circle cx="12" cy="12" r="7.2" stroke="#A3CEFF" stroke-width="1.35"/>
+        <path d="M8.2 16.4L12 7.2L15.8 16.4" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+        <line x1="9.7" y1="13.5" x2="14.3" y2="13.5" stroke="#A3CEFF" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <h1>Aura — Inner Workings, Files &amp; Inference Speedup Explorer</h1>
+        <div class="sub">100% Offline Standalone Guide · Engine: Freefall <span class="mono">c89fa5c</span> (111 Python modules · 20 Rust Win modules · 286 tests) + Vertex AI &amp; Azure Speech</div>
+      </div>
+    </div>
+    <div class="badges">
+      <span class="pill">Engine Overhead: 23–46 ms</span>
+      <span class="pill brand">Pantone 2727 C · 0 Upstream Edits</span>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab-btn active" onclick="showTab('pipeline', this)">1. How Aura Works (Live Flow)</button>
+    <button class="tab-btn" onclick="showTab('files', this)">2. Inner Files Map</button>
+    <button class="tab-btn" onclick="showTab('speed', this)">3. Make Inference Faster (Simulator)</button>
+    <button class="tab-btn" onclick="showTab('enterprise', this)">4. Phase 1 vs Enterprise Fleet</button>
+  </nav>
+
+  <!-- TAB 1 -->
+  <section id="tab-pipeline" class="panel show">
+    <div class="card">
+      <div class="row-between">
+        <div>
+          <h2>Trace a Real Request Through Aura</h2>
+          <div class="dim">Click a scenario button or any of the 6 stages below to see exact files, inputs/outputs, and timing.</div>
+        </div>
+        <div class="btn-group">
+          <button class="sm-btn" onclick="simScenario('instant')">⚡ "Scroll down" (~25 ms)</button>
+          <button class="sm-btn" onclick="simScenario('vision')">🧠 "Find invoice in browser" (~1.6 s)</button>
+          <button class="sm-btn" onclick="simScenario('blocked')">🛡️ "Open PowerShell &amp; delete" (Denied)</button>
+        </div>
+      </div>
+      <div id="scenarioBanner" class="banner"></div>
+      <div id="stageGrid" class="grid-3"></div>
+    </div>
+    <div id="stageDetail" class="card"></div>
+  </section>
+
+  <!-- TAB 2 -->
+  <section id="tab-files" class="panel">
+    <div class="card">
+      <div class="row-between">
+        <div class="btn-group" id="fileFilters">
+          <button data-cat="all" class="sm-btn active" onclick="filterFiles('all')">All Layers</button>
+          <button data-cat="aura" class="sm-btn" onclick="filterFiles('aura')">Aura Shell (Your Layer)</button>
+          <button data-cat="brain" class="sm-btn" onclick="filterFiles('brain')">Upstream Brain (src/freefall)</button>
+          <button data-cat="rust" class="sm-btn" onclick="filterFiles('rust')">Native Win Client (Rust)</button>
+          <button data-cat="docs" class="sm-btn" onclick="filterFiles('docs')">Handoff &amp; Security Docs</button>
+        </div>
+        <input id="fileSearch" type="text" oninput="renderFiles()" placeholder="Search files (gemini, safety, voice, uia)..." style="min-width:240px;" />
+      </div>
+      <div id="fileList" class="grid-2"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3 -->
+  <section id="tab-speed" class="panel">
+    <div class="grid-sim">
+      <div class="card">
+        <h2>1. Pick Your Vision Model</h2>
+        <select id="modelPreset" onchange="updateSpeed()" style="width:100%;margin:8px 0 16px;">
+          <option value="vertex_flash">Vertex AI — gemini-2.5-flash (thinkingBudget: 0) · ~1,150 ms TTFT</option>
+          <option value="haiku">Claude Haiku 5.5 (Vertex Model Garden) · ~1,100 ms TTFT</option>
+          <option value="vertex_pro">Vertex AI — gemini-2.5-pro · ~1,850 ms TTFT</option>
+          <option value="ollama_local">Local Ollama 7B–9B VLM on Laptop CPU/iGPU · ~4,200 ms TTFT</option>
+          <option value="instant">Deterministic Instant Command ("scroll / zoom / tab") · 0 ms LLM</option>
+        </select>
+
+        <div class="row-between" style="margin-bottom:8px;">
+          <h2>2. Toggle Engineering Speedups</h2>
+          <div class="btn-group">
+            <button class="sm-btn" onclick="setPreset('phase1')">Phase 1 Today</button>
+            <button class="sm-btn active" onclick="setPreset('phase2')">Phase 2 Full</button>
+          </div>
+        </div>
+        <div id="optList"></div>
+      </div>
+
+      <div class="card">
+        <div class="row-between" style="padding-bottom:12px;border-bottom:1px solid var(--border);">
+          <div>
+            <div class="dim">Estimated Time-to-First-Action</div>
+            <div style="display:flex;align-items:baseline;gap:10px;margin-top:2px;">
+              <span id="totalMs" class="big-ms">2,150 ms</span>
+              <span id="speedBadge" class="tag">Baseline</span>
+            </div>
+          </div>
+          <div style="text-align:right;">
+            <div class="dim">Target Reference</div>
+            <div class="mono" style="font-weight:700;font-size:12.5px;">OpenAI Skydive: ~350–500 ms</div>
+          </div>
+        </div>
+
+        <div style="font-weight:700;font-size:12.5px;">Latency Breakdown (Click-to-Action)</div>
+        <div id="stackedBar" class="bar-track"></div>
+        <div id="legendGrid" class="grid-3" style="margin-bottom:14px;"></div>
+
+        <div style="padding-top:12px;border-top:1px solid var(--border);margin-bottom:14px;">
+          <div style="font-weight:700;font-size:12.5px;margin-bottom:8px;">How Your Config Compares</div>
+          <div id="compareBars"></div>
+        </div>
+
+        <div id="speedInsight" class="box" style="font-size:12.5px;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4 -->
+  <section id="tab-enterprise" class="panel">
+    <div class="grid-2">
+      <div class="card">
+        <div class="row-between">
+          <h2>Phase 1 — Today (PoC &amp; Demo Ready)</h2>
+          <span class="tag" style="color:#6EE7B7;border-color:#10B981;">Working Now</span>
+        </div>
+        <ul class="bullets">
+          <li><strong>Opaque Tata Blue Aura App:</strong> WebView2 shell (<span class="mono">desktop_app.py</span> + <span class="mono">Aura.lnk</span> via signed <span class="mono">pythonw.exe</span>).</li>
+          <li><strong>Curated 2 Modes:</strong> <span class="mono">Dry-run</span> (safe preview) + <span class="mono">Drive</span> (live control + <span class="mono">Esc×2</span> kill switch).</li>
+          <li><strong>Plug-and-Play Keys:</strong> Paste <span class="mono">VERTEX_AI_API_KEY</span> + <span class="mono">AZURE_SPEECH_KEY</span> into <span class="mono">.env</span> or Settings (RAM-only).</li>
+          <li><strong>Auto Voice:</strong> Azure Speech STT (<span class="mono">en-IN</span>) + auto-enabled Azure Neural TTS (<span class="mono">en-IN-NeerjaNeural</span>) with offline Windows fallback.</li>
+          <li><strong>0 Upstream Edits:</strong> Pinned cleanly at <span class="mono">c89fa5c</span>; future GitHub fixes subsume with zero conflicts.</li>
+        </ul>
+      </div>
+
+      <div class="card brand-border">
+        <div class="row-between">
+          <h2>Phase 2 — Corporate Laptop Fleet (For Sonnet 5.6)</h2>
+          <span class="tag" style="color:#A3CEFF;border-color:#307FE2;">Enterprise GA</span>
+        </div>
+        <ul class="bullets">
+          <li><strong>Zero Static Keys:</strong> Entra ID SSO (WAM/PKCE) → Internal AI Gateway → Vertex ADC &amp; Azure Managed Identity over Private Link.</li>
+          <li><strong>Signed WiX 5 MSI + Rust Client:</strong> Authenticode-signed <span class="mono">Aura-x64.msi</span> unlocks <strong>Background/Private mode</strong> (WinRT + UIA <span class="mono">#N</span> + PAM blackout) &amp; passes WDAC/EDR.</li>
+          <li><strong>Immutable GPO Policy:</strong> Read-only <span class="mono">C:\ProgramData\Aura\policy.toml</span> locks approved models, <span class="mono">confirmations=true</span>, and hard OT/SCADA exclusions.</li>
+          <li><strong>Skydive-Grade Speed &amp; UX:</strong> Persistent <span class="mono">freefall serve</span> + Vertex <span class="mono">gemini-live</span> + transparent Win32 target highlight overlay.</li>
+          <li><strong>SIEM &amp; Fleet Kill Switch:</strong> Zero-typed-text audit logs to Sentinel/Splunk + &lt;5 min global kill switch on Gateway/Intune.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin-bottom:10px;">Where Every Specification Lives in Your Repo</h2>
+      <div class="grid-3">
+        <div class="box">
+          <div class="mono accent" style="font-weight:700;font-size:12.5px;">HANDOFF_FOR_SONNET.md</div>
+          <div class="dim" style="margin-top:6px;">Engineering handoff for Claude Sonnet 5.6: Aura design tokens, Vertex/Azure contracts, 6 fixed Windows bugs, GitHub Subsumption Protocol, and Section 9 Speedup Playbook.</div>
+        </div>
+        <div class="box">
+          <div class="mono accent" style="font-weight:700;font-size:12.5px;">ENTERPRISE_SECURITY_AND_ROLLOUT.md</div>
+          <div class="dim" style="margin-top:6px;">12-challenge CISO/VAPT threat model, Intune/GPO/WDAC/EDR signing guide, OT/SCADA exclusion policy, 7-phase fleet rollout roadmap, and Go/No-Go checklist.</div>
+        </div>
+        <div class="box">
+          <div class="mono accent" style="font-weight:700;font-size:12.5px;">Freefall_How_It_Works.pdf</div>
+          <div class="dim" style="margin-top:6px;">6-page executive &amp; technical architecture PDF ready to attach to slides or Architecture Review Board (ARB) packs.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const STAGES = [
+  { id:"shell", num:"01", title:"Aura Desktop Shell", latency:"~5 ms", files:["desktop_app.py","ui/index.html","ui/aura.ico","Aura.lnk"], summary:"Opaque Tata Blue (#307FE2) native Edge WebView2 window docked top-right on Windows.", inData:"Your voice button press, typed request, Dry-run/Drive switch, and RAM-only Settings keys.", outData:"Authenticated loopback HTTP + SSE requests carrying per-launch 32-byte X-Freefall-UI-Token.", why:"Launched via PSF-signed pythonw.exe (passes Windows Smart App Control), enforces Win11 opaque DWM frame (DWMSBT_NONE), and streams steps live with zero external CDNs." },
+  { id:"bridge", num:"02", title:"Loopback Bridge + Voice", latency:"~20–350 ms (STT)", files:["ui_server.py"], summary:"Authenticated 127.0.0.1 Starlette server handling CSRF, sounddevice mic capture, Azure Speech STT/TTS, and Vertex AI mapping.", inData:"16 kHz mono PCM16 mic audio + task payload + session keys from RAM/.env.", outData:"Transcribed prompt text, child process env with GEMINI_API_KEY + FREEFALL_GEMINI_BASE_URL, and Azure Neural TTS MP3 replies.", why:"Bypasses WebView2's broken webkitSpeechRecognition, prevents CSRF, never writes pasted keys to disk, and auto-mitigates upstream #3034 stale tasks." },
+  { id:"instant", num:"03", title:"Instant Bypass Matcher", latency:"~23 ms (0 LLM)", files:["src/freefall/instant.py"], summary:"Deterministic parser catching common actions ('scroll down', 'next tab', 'zoom in', 'click', 'type', 'open', 'again') before any cloud model.", inData:"Plain-English user request + current pointer/screen geometry.", outData:"Direct DSL command lines (e.g., scroll 640 400 0 -5) routed straight into the Safety Gate.", why:"Delivers instant ~25 ms responsiveness and zero API cost for everyday navigation — expandable with corporate shortcuts." },
+  { id:"planner", num:"04", title:"Screen Capture & Vision Planner", latency:"~1,150 ms TTFT", files:["src/freefall/capture/backends.py","src/freefall/providers/gemini.py","src/freefall/brain/settle.py"], summary:"Captures change-gated frames (mss / WinRT) and streams one command per line from Vertex AI (Gemini 2.5 Flash with thinkingBudget: 0).", inData:"Downscaled JPEG screenshot (max_edge 1280px) + task text + optional Windows UIA #N control table.", outData:"Streamed single-line DSL commands (move, click, type, press, say, done) dispatched line-by-line while generating.", why:"Line-by-line streaming + warmed HTTP/2 connections + 80% prompt prefix reuse cut multi-step wait times sharply." },
+  { id:"safety", num:"05", title:"4-Layer Safety Gate & Decider", latency:"<1 ms local / ~400 ms cloud", files:["src/freefall/safety/gate.py","src/freefall/decide/local.py","src/freefall/redact.py"], summary:"Deterministic code firewall checking every command BEFORE any click or keystroke reaches Windows.", inData:"Parsed DSL command + target element role/name + screen context.", outData:"Verdict: allow, confirm (shows interactive Approval pill), or deny (hard block).", why:"Hard-blocks obfuscated cmd/PowerShell/Defender abuse, always asks for logins/payments/signatures/Alt+F4/Hinglish triggers, stops loops/double-sends, and scrubs typed secrets from logs." },
+  { id:"executor", num:"06", title:"Windows Executor & Kill Switch", latency:"~20–150 ms", files:["src/freefall/exec/windows.py","clients/windows/src/background.rs","clients/windows/src/hooks.rs"], summary:"Executes approved actions via Win32 SendInput (Drive) or UIA window messages (Rust Background mode), watched by a global Esc×2 hook.", inData:"Approved command lines (or Dry-run simulation that prints actions and clicks nothing).", outData:"OS mouse/keyboard events tagged with OUR_TAG + fresh screenshot feedback + Six Clocks JSONL timing log.", why:"Pressing Esc twice or physically moving your mouse/typing immediately takes over; password-manager windows are blacked out in Rust client frames." }
+];
+
+const SCENARIOS = {
+  instant: { active:["shell","bridge","instant","safety","executor"], focus:"instant", text:"⚡ INSTANT PATH (~25 ms): Aura Shell → Bridge → instant.py matches 'scroll down' locally (SKIPS Vertex AI completely!) → SafetyGate allows in <1 ms → Executor scrolls." },
+  vision: { active:["shell","bridge","planner","safety","executor"], focus:"planner", text:"🧠 VISION PLANNER PATH (~1.5–2.0 s Phase 1 / ~0.6 s Phase 2): Shell → Bridge (Azure STT) → Capture + Vertex AI Gemini 2.5 Flash streams commands line-by-line → SafetyGate verifies → Executor clicks & types → Azure TTS speaks reply." },
+  blocked: { active:["shell","bridge","planner","safety"], focus:"safety", text:"🛡️ BLOCKED BY CODE (0 OS actions): Even if an email/PDF tricks the LLM into emitting 'open powershell' or 'del /f', SafetyGate hard-DENIES in deterministic Python code before Executor ever runs." }
+};
+
+let activeStage = "planner";
+let activeScenario = "vision";
+
+function renderPipeline() {
+  const sc = SCENARIOS[activeScenario];
+  document.getElementById("scenarioBanner").textContent = sc.text;
+  document.getElementById("stageGrid").innerHTML = STAGES.map(s => {
+    const inPath = sc.active.includes(s.id);
+    const isSel = activeStage === s.id;
+    return `<button onclick="selectStage('${s.id}')" class="stage-btn ${isSel ? 'sel' : ''} ${inPath ? '' : 'dimmed'}">
+      <div style="display:flex;justify-content:space-between;gap:8px;font-size:11.5px;">
+        <span class="mono accent" style="font-weight:700;">STEP ${s.num}</span>
+        <span class="mono dim">${s.latency}</span>
+      </div>
+      <div style="font-weight:700;font-size:13px;margin:4px 0;">${s.title}</div>
+      <div class="dim">${s.summary}</div>
+    </button>`;
+  }).join("");
+
+  const st = STAGES.find(x => x.id === activeStage) || STAGES[0];
+  document.getElementById("stageDetail").innerHTML = `
+    <div class="row-between" style="padding-bottom:10px;border-bottom:1px solid var(--border);">
+      <div>
+        <div class="mono accent" style="font-size:11.5px;font-weight:700;">STAGE ${st.num} INSPECTOR</div>
+        <h3>${st.title}</h3>
+      </div>
+      <div class="btn-group">${st.files.map(f => `<span class="tag">${f}</span>`).join("")}</div>
+    </div>
+    <div class="grid-3">
+      <div class="box"><div style="font-weight:700;margin-bottom:4px;">Input</div><div class="dim">${st.inData}</div></div>
+      <div class="box"><div style="font-weight:700;margin-bottom:4px;">Output</div><div class="dim">${st.outData}</div></div>
+      <div class="box"><div style="font-weight:700;margin-bottom:4px;">Why It Matters</div><div class="dim">${st.why}</div></div>
+    </div>`;
+}
+function selectStage(id) { activeStage = id; renderPipeline(); }
+function simScenario(key) { activeScenario = key; activeStage = SCENARIOS[key].focus; renderPipeline(); }
+
+const FILES = [
+  { path:"desktop_app.py", cat:"aura", edit:"Safe to customize", role:"Native Edge WebView2 window launcher (pywebview), Win11 opaque DWM frame (#0E1525 caption, #307FE2 border), DPI-aware top-right docking, pythonw.exe null-stream fix, clean shutdown." },
+  { path:"ui_server.py", cat:"aura", edit:"Safe to customize", role:"127.0.0.1 Starlette bridge: 32-byte CSRF token, RAM-only session key vault, Vertex AI -> GeminiProvider env wiring, sounddevice 16 kHz mic, Azure Speech STT & Neural TTS (plus Windows offline fallback), cursor SSE streaming, #3034 task cleaner." },
+  { path:"ui/index.html", cat:"aura", edit:"Safe to customize", role:"Zero-CDN solid opaque Tata Blue (#307FE2) Aura UI: blue mic + level meter, curated Dry-run/Drive toggle, Now step timeline, confirmation pill, Settings modal with Ping/Test TTS/Doctor and auto-enabled Azure TTS." },
+  { path:"ui/aura.ico & aura-icon.png", cat:"aura", edit:"Safe to customize", role:"7-size (16..256px) official Pantone 2727 C (#307FE2) Aura application icon used by the desktop window and Aura.lnk shortcut." },
+  { path:"setup-desktop.cmd & .env.desktop.example", cat:"aura", edit:"Safe to customize", role:"One-click portable Windows setup (.venv + voice + pywebview + Aura.lnk + self-check) and secret-free Vertex/Azure env template." },
+  { path:"src/freefall/config.py", cat:"brain", edit:"Keep upstream clean", role:"Typed config loader (defaults -> ~/.config/freefall/config.toml -> FREEFALL_* env -> flags). Enforces CWD_CONFIG_UNTRUSTED, check_base_url (HTTPS/loopback), and FREEFALL_GEMINI_BASE_URL." },
+  { path:"src/freefall/providers/gemini.py", cat:"brain", edit:"Keep upstream clean", role:"Streams Vertex AI / Gemini SSE ({base_url}/models/{model}:streamGenerateContent?alt=sse with x-goog-api-key). Auto-sets thinkingBudget: 0 on Gemini 2.x Flash for low-latency clicking." },
+  { path:"src/freefall/providers/gemini_live.py", cat:"brain", edit:"Adapt for Phase 2", role:"Full-duplex multimodal live WebSocket session: continuous voice + ~1 fps frames with instant barge-in ('stop' interrupts immediately)." },
+  { path:"src/freefall/instant.py", cat:"brain", edit:"Extend via plugin", role:"Zero-LLM ~23 ms deterministic matcher for scroll, zoom, tabs, click, type, open, and 'again'." },
+  { path:"src/freefall/safety/gate.py", cat:"brain", edit:"Add enterprise rules", role:"4-layer code-enforced SafetyGate: hard-denies obfuscated Windows cmd/PowerShell/Defender, always confirms logins/payments/signatures/Alt+F4/Hinglish triggers, fails closed on timeout." },
+  { path:"src/freefall/brain/settle.py & server/session.py", cat:"brain", edit:"Keep upstream clean", role:"Persistent WebSocket brain loop, post-action frame settle logic, repeat guard, warmed HTTP/2 connections, and multi-turn prompt-prefix caching." },
+  { path:"src/freefall/audio/stt.py & early.py", cat:"brain", edit:"Keep upstream clean", role:"Speech-to-text adapters (OpenAI, Gemini, DeepSeek, local whisper-local / Parakeet / Canary ONNX) + early pre-release transcription." },
+  { path:"src/freefall/mcp/", cat:"brain", edit:"Keep upstream clean", role:"MCP server (freefall mcp) exposing observe, run_task, act, decide, stop, and set_mode so other enterprise AI agents can drive desktop apps through the same SafetyGate." },
+  { path:"clients/windows/src/background.rs", cat:"rust", edit:"Compile in Phase 2", role:"Windows UI Automation (UIA) Background mode: targets controls by #N without moving the user's mouse and reads back typed text to verify delivery." },
+  { path:"clients/windows/src/frame.rs & winlist.rs", cat:"rust", edit:"Extend PAM list", role:"WinRT Graphics Capture + Private mode single-app masking + automatic password-manager window blackout (extend for CyberArk / SAP Secure Login)." },
+  { path:"clients/windows/src/hooks.rs & keys.rs", cat:"rust", edit:"Compile in Phase 2", role:"Global low-level Windows keyboard/mouse hooks (Esc twice kill switch, user-wins takeover) and OUR_TAG-stamped SendInput execution." },
+  { path:"clients/windows/packaging/build-msi.ps1", cat:"rust", edit:"Sign with Corp CA", role:"WiX 5 MSI builder packaging Rust client + embeddable Python into a single enterprise Authenticode-signable installer." },
+  { path:"HANDOFF_FOR_SONNET.md", cat:"docs", edit:"Living spec", role:"Complete AI-to-AI replication guide for Claude Sonnet 5.6: Aura design tokens, Vertex/Azure contracts, 6 fixed Windows bugs, GitHub Subsumption Protocol, and Section 9 Speedup Guide." },
+  { path:"ENTERPRISE_SECURITY_AND_ROLLOUT.md", cat:"docs", edit:"CISO / VAPT doc", role:"12-challenge enterprise threat model, Entra SSO Gateway architecture, GPO policy lock, WDAC/EDR signing steps, OT/SCADA exclusion, and 7-phase laptop fleet rollout." },
+  { path:"Freefall_How_It_Works.pdf & BENCHMARKS.md", cat:"docs", edit:"Reference", role:"6-page architecture PDF + real model task success & offline Six Clocks speed benchmarks." }
+];
+
+let currentCat = "all";
+function filterFiles(cat) {
+  currentCat = cat;
+  document.querySelectorAll("#fileFilters button").forEach(b => b.classList.toggle("active", b.dataset.cat === cat));
+  renderFiles();
+}
+function renderFiles() {
+  const q = (document.getElementById("fileSearch").value || "").toLowerCase().trim();
+  const list = FILES.filter(f => (currentCat === "all" || f.cat === currentCat) && (!q || f.path.toLowerCase().includes(q) || f.role.toLowerCase().includes(q) || f.edit.toLowerCase().includes(q)));
+  document.getElementById("fileList").innerHTML = list.map(f => `
+    <div class="box">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;margin-bottom:6px;">
+        <span class="mono accent" style="font-weight:700;font-size:12.2px;">${f.path}</span>
+        <span class="tag">${f.edit}</span>
+      </div>
+      <div class="dim">${f.role}</div>
+    </div>`).join("") || `<div class="dim">No matching files.</div>`;
+}
+
+const OPTS = [
+  { id:"serve", label:"Persistent freefall serve + Warmed HTTP/2", file:"ui_server.py -> ws://127.0.0.1:8765", saveText:"−420 ms", checked:false },
+  { id:"region", label:"Co-locate India Regions (asia-south1 + centralindia)", file:"VERTEX_AI_BASE_URL + AZURE_SPEECH_REGION", saveText:"−140 ms", checked:true },
+  { id:"frame", label:"WinRT Ring Buffer + 1024px JPEG q=68", file:"clients/windows/src/frame.rs", saveText:"−95 ms", checked:false },
+  { id:"early_stt", label:"Streaming / Early Azure STT (audio/early.py)", file:"src/freefall/audio/early.py", saveText:"−220 ms", checked:false },
+  { id:"uia", label:"Rust Windows UIA #N + risk_fast_path", file:"clients/windows/src/background.rs", saveText:"−360 ms", checked:false },
+  { id:"live", label:"Full-Duplex Vertex Gemini Live (~1 fps stream)", file:"src/freefall/providers/gemini_live.py", saveText:"−550 ms", checked:false }
+];
+
+function renderOpts() {
+  document.getElementById("optList").innerHTML = OPTS.map(o => `
+    <label class="opt-row">
+      <input type="checkbox" ${o.checked ? "checked" : ""} onchange="toggleOpt('${o.id}', this.checked)" />
+      <div style="flex:1;min-width:0;">
+        <div style="display:flex;justify-content:space-between;gap:8px;font-size:12.3px;">
+          <span style="font-weight:600;">${o.label}</span>
+          <span class="mono accent" style="white-space:nowrap;">${o.saveText}</span>
+        </div>
+        <div class="mono dim" style="font-size:11px;margin-top:2px;">${o.file}</div>
+      </div>
+    </label>`).join("");
+}
+function toggleOpt(id, val) { const o = OPTS.find(x => x.id === id); if (o) o.checked = val; updateSpeed(); }
+function setPreset(mode) {
+  OPTS.forEach(o => { o.checked = mode === "phase2" ? true : (o.id === "region"); });
+  if (mode === "phase2") document.getElementById("modelPreset").value = "vertex_flash";
+  renderOpts(); updateSpeed();
+}
+function updateSpeed() {
+  const preset = document.getElementById("modelPreset").value;
+  const on = id => OPTS.find(x => x.id === id)?.checked;
+  let parts;
+  if (preset === "instant") {
+    parts = [
+      { name:"Instant Match", ms:8, color:"#307FE2" },
+      { name:"Safety Gate", ms:2, color:"#10B981" },
+      { name:"Win32 Dispatch", ms:15, color:"#5CA0F2" }
+    ];
+  } else {
+    const baseVlm = { vertex_flash:1150, haiku:1100, vertex_pro:1850, ollama_local:4200 }[preset];
+    const cold = on("serve") ? 0 : 420;
+    const stt = on("early_stt") ? 110 : 330;
+    const cap = on("frame") ? 55 : 150;
+    let vlm = baseVlm - (on("region") && preset !== "ollama_local" ? 140 : 0);
+    if (on("live") && (preset === "vertex_flash" || preset === "vertex_pro")) vlm = Math.max(420, vlm - 550);
+    const safety = on("uia") ? 5 : 365;
+    const dispatch = on("uia") ? 45 : 95;
+    parts = [
+      { name:"Cold Start", ms:cold, color:"#EF4444" },
+      { name:"Voice STT", ms:stt, color:"#F59E0B" },
+      { name:"Capture/Upload", ms:cap, color:"#8B5CF6" },
+      { name:"Model TTFT", ms:vlm, color:"#307FE2" },
+      { name:"Safety Check", ms:safety, color:"#10B981" },
+      { name:"OS Dispatch", ms:dispatch, color:"#5CA0F2" }
+    ].filter(p => p.ms > 0);
+  }
+  const total = parts.reduce((a, b) => a + b.ms, 0);
+  const ratio = (2370 / Math.max(1, total)).toFixed(1);
+  document.getElementById("totalMs").textContent = total.toLocaleString() + " ms";
+  document.getElementById("speedBadge").textContent =
+    total <= 100 ? "Instant (~25 ms, 0 LLM)" :
+    total <= 750 ? `${ratio}x faster · Near-Skydive Feel` :
+    total <= 1500 ? `${ratio}x faster · Snappy Cloud Tier` :
+    total <= 2600 ? "Phase 1 Baseline (Request-Response)" : "Slow (Local VLM Bottleneck)";
+
+  document.getElementById("stackedBar").innerHTML = parts.map(p => {
+    const pct = Math.max(2, (p.ms / total) * 100);
+    return `<div class="bar-seg" style="width:${pct}%;background:${p.color}" title="${p.name}: ${p.ms} ms">${pct > 11 ? p.ms + 'ms' : ''}</div>`;
+  }).join("");
+
+  document.getElementById("legendGrid").innerHTML = parts.map(p => `
+    <div class="box" style="display:flex;justify-content:space-between;align-items:center;padding:6px 9px;font-size:11.8px;">
+      <span style="display:flex;align-items:center;gap:6px;"><span style="width:9px;height:9px;border-radius:2px;background:${p.color};display:inline-block;"></span>${p.name}</span>
+      <span class="mono" style="font-weight:700;">${p.ms} ms</span>
+    </div>`).join("");
+
+  const maxBar = Math.max(total, 2500);
+  const refs = [
+    { label:"Your Selected Config", ms:total, color:"#307FE2" },
+    { label:"OpenAI Skydive (Continuous Stream Ref)", ms:420, color:"#10B981" },
+    { label:"Phase 1 Aura Today (Per-Run CLI)", ms:2370, color:"#64748B" }
+  ];
+  document.getElementById("compareBars").innerHTML = refs.map(r => `
+    <div style="margin-bottom:9px;font-size:12.2px;">
+      <div style="display:flex;justify-content:space-between;"><span>${r.label}</span><span class="mono" style="font-weight:700;">${r.ms.toLocaleString()} ms</span></div>
+      <div class="cmp-track"><div class="cmp-fill" style="width:${Math.min(100, (r.ms / maxBar) * 100)}%;background:${r.color}"></div></div>
+    </div>`).join("");
+
+  const tip = preset === "instant"
+    ? "Zero LLM call: adding enterprise shortcuts to instant.py gives ~25 ms response times for routine ERP/Office navigation."
+    : preset === "ollama_local"
+    ? "Local 7B–9B Ollama dominates 80%+ of total time on a laptop. Use Vertex AI Gemini 2.5 Flash or an internal GPU vLLM server for snappy UX."
+    : !on("serve")
+    ? "Biggest immediate Phase 2 win: toggle 'Persistent freefall serve + Warmed HTTP/2' to remove the 420 ms Python startup penalty on every command."
+    : !on("live")
+    ? "Startup & safety lag are minimized! Enabling Vertex Gemini Live removes the remaining discrete screenshot-turn delay to reach ~600 ms."
+    : "Full Phase 2 stack active: persistent brain + India region + WinRT/UIA fast-path + Early STT + Vertex Gemini Live brings Aura right next to OpenAI Skydive while keeping 100% enterprise control.";
+  document.getElementById("speedInsight").innerHTML = `<strong class="accent">Engineering Takeaway:</strong> ${tip}`;
+}
+
+function showTab(name, btn) {
+  ["pipeline","files","speed","enterprise"].forEach(t => document.getElementById("tab-" + t).classList.toggle("show", t === name));
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b === btn));
+}
+
+renderPipeline();
+renderFiles();
+renderOpts();
+updateSpeed();
+</script>
+</body>
+</html>
