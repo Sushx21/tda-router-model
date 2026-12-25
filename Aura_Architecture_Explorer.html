@@ -132,6 +132,50 @@
       <div id="stageGrid" class="grid-3"></div>
     </div>
     <div id="stageDetail" class="card"></div>
+
+    <div class="card">
+      <div class="row-between" style="margin-bottom:10px;">
+        <div>
+          <h2>Dry-run vs. Drive — What's the Difference?</h2>
+          <div class="dim">Both modes look at your real screen and run your real AI model — the difference is whether Aura actually touches your mouse &amp; keyboard.</div>
+        </div>
+      </div>
+      <div class="grid-3">
+        <div class="box">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <span style="font-weight:700;font-size:13.5px;">Dry-run (Default)</span>
+            <span class="tag" style="color:#6EE7B7;border-color:#10B981;">100% Safe Preview</span>
+          </div>
+          <ul class="bullets" style="margin-top:6px;">
+            <li><strong>Mouse &amp; Keyboard:</strong> <strong>Clicks &amp; types NOTHING.</strong> Your screen stays untouched.</li>
+            <li><strong>What it does:</strong> Captures your screen, asks Vertex AI to plan the steps, runs the 4-layer Safety Gate, and prints the exact planned actions in <em>Now</em>.</li>
+            <li><strong>Best for:</strong> Trying a new prompt safely, demos, and verifying what Aura <em>would</em> do on Excel/SAP/Browser before letting it act.</li>
+          </ul>
+        </div>
+        <div class="box" style="border-color:var(--brand-light);">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <span style="font-weight:700;font-size:13.5px;color:var(--brand-sky);">Drive (Live Control)</span>
+            <span class="tag" style="color:#A3CEFF;border-color:#307FE2;">Real Execution</span>
+          </div>
+          <ul class="bullets" style="margin-top:6px;">
+            <li><strong>Mouse &amp; Keyboard:</strong> <strong>Moves your real cursor, clicks, scrolls, and types</strong> (<span class="mono">--live</span> via Win32 <span class="mono">SendInput</span>).</li>
+            <li><strong>Built-in Safeguards:</strong> Asks you to click <strong>Go Live</strong> first, pauses for approval on logins/sends/deletes/payments, and <strong>moving your mouse or pressing Esc twice stops it immediately</strong>.</li>
+            <li><strong>Best for:</strong> Actually completing tasks hands-free once you are ready for Aura to act.</li>
+          </ul>
+        </div>
+        <div class="box">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <span style="font-weight:700;font-size:13.5px;">Background (Phase 2)</span>
+            <span class="tag">Rust UIA Client</span>
+          </div>
+          <ul class="bullets" style="margin-top:6px;">
+            <li><strong>Mouse &amp; Keyboard:</strong> Works inside <strong>one bound app</strong> (<span class="mono">--private &lt;app&gt;</span>) via Windows UI Automation — <strong>your pointer never moves</strong>.</li>
+            <li><strong>Privacy Bonus:</strong> Everything outside that single app window is masked black in frames.</li>
+            <li><strong>Unlocks when:</strong> Sonnet 5.6 compiles &amp; Authenticode-signs <span class="mono">clients/windows/</span>.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
   </section>
 
   <!-- TAB 2 -->
