@@ -465,6 +465,7 @@ let state = {
   recording: false,
   voicePoll: null,
   pendingAcceptValue: "y",
+  spokeThisRun: false,
 };
 
 function hdr(extra = {}) {
@@ -528,6 +529,7 @@ function toggleRawLog() {
 }
 
 function startTaskCard(title) {
+  state.spokeThisRun = false;
   document.getElementById("emptyState").style.display = "none";
   document.getElementById("activeTaskWrap").style.display = "flex";
   document.getElementById("taskTitle").textContent = title;
@@ -595,9 +597,16 @@ function parseLineToStep(line) {
   let m;
   if ((m = line.match(/cmd \d+\.\d+\s+say\s+"(.+)"/))) {
     addStep(m[1], "ok", t);
-    if (document.getElementById("speakReplies")?.checked) speakText(m[1]);
+    if (document.getElementById("speakReplies")?.checked) {
+      state.spokeThisRun = true;
+      speakText(m[1]);
+    }
   } else if ((m = line.match(/cmd \d+\.\d+\s+done\s+"(.+)"/))) {
     addStep("Done: " + m[1], "ok", t);
+    if (document.getElementById("speakReplies")?.checked && !state.spokeThisRun) {
+      state.spokeThisRun = true;
+      speakText(m[1]);
+    }
   } else if ((m = line.match(/cmd \d+\.\d+\s+(.+)/))) {
     addStep(m[1].trim(), "ok", t);
   } else if (/gate:\s*deny/i.test(line)) {
@@ -841,6 +850,9 @@ async function saveKey(envVar) {
         syncSettings();
       }
     }
+    if (val.trim() && envVar === "AZURE_SPEECH_KEY") {
+      document.getElementById("speakReplies").checked = true;
+    }
     renderKeys();
   }
 }
@@ -903,6 +915,9 @@ async function init() {
     else if (state.keys.openrouter?.present) document.getElementById("providerInput").value = "openrouter:anthropic/claude-haiku-5.5";
     else if (state.keys.gemini?.present) document.getElementById("providerInput").value = "gemini:gemini-2.5-flash";
     else document.getElementById("providerInput").value = "fake:demo";
+    if (state.keys.azure_speech?.present) {
+      document.getElementById("speakReplies").checked = true;
+    }
     setStatus("Ready");
     syncSettings();
   } catch (e) {

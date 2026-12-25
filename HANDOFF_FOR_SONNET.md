@@ -76,7 +76,7 @@ Implemented directly over `httpx` in `ui_server.py` (no `azure-cognitiveservices
   - Parses `DisplayText`.
 - **Azure Neural TTS (`POST /api/tts`):**
   - Sends XML-escaped SSML to `https://{region}.tts.speech.microsoft.com/cognitiveservices/v1` with `X-Microsoft-OutputFormat: audio-24khz-48kbitrate-mono-mp3`.
-  - Returns `audio/mpeg` to the desktop window when **Speak replies** is checked (plays `say "..."` responses).
+  - Automatically enables **Speak replies** whenever `AZURE_SPEECH_KEY` is configured (in `.env` or Settings) and plays `say "..."` responses (or `done "..."` summary if no `say` line was emitted).
 - **Offline Fallback:** If `AZURE_SPEECH_KEY` is empty, both STT and TTS automatically fall back to built-in Windows `System.Speech` (zero network, zero key).
 - **Enterprise Private Endpoint Note for Sonnet 5.6:** If Azure Speech uses a **Private Link / Custom Subdomain** (`https://<resource>.cognitiveservices.azure.com/...`), add `AZURE_SPEECH_ENDPOINT` support in `_transcribe_azure_stt` and `_synthesize_azure_tts` to replace the `{region}.stt/tts.speech.microsoft.com` host.
 
